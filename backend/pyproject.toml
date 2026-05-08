@@ -9,6 +9,7 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.136.1",
     "pydantic-settings>=2.14.0",
+    "shapely>=2.1.2",
 ]
 
 [project.scripts]

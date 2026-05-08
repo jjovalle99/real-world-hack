@@ -49,6 +49,7 @@
 - The frontend should never branch on provider SDKs. It should display provider status and product state returned by backend contracts.
 - Keep replay/demo mode as a data-source adapter. Do not fork the app into a separate hardcoded demo path.
 - Demo timing should be configurable by policy so realistic and stage timings use the same state transitions.
+- F-11 uses a provider-neutral YOLO boundary of `label`, `confidence`, and normalized bounding box coordinates; the concrete RunPod request/response contract remains open until deployment is known.
 
 ## Open Questions
 

@@ -3,4 +3,7 @@ from sitewalk.perception.replay import (
     build_blocked_exit_replay,
 )
 
-__all__ = ["BLOCKED_EXIT_OBSERVATION_REPLAY", "build_blocked_exit_replay"]
+__all__ = [
+    "BLOCKED_EXIT_OBSERVATION_REPLAY",
+    "build_blocked_exit_replay",
+]

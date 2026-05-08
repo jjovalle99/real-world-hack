@@ -4,7 +4,6 @@
 
 ## Active
 
-- [ ] **F-11** RunPod YOLO perception adapter boundary — *gate:* YOLO-style detections can enter through the perception port without changing safety policy, API orchestration, or UI components
 - [ ] **F-09** OpenAI/Foundry structured incident-report adapter — *gate:* OpenAI/Foundry adapter can enrich an opened incident with structured hazard, severity, evidence, and recommended action fields
 - [ ] **F-10** Mistral Voxtral voice adapter — *gate:* Mistral adapter conforms to the same voice output contract as the local/prebuilt audio provider
 - [ ] **F-13** ElevenLabs voice scaffold and provider status — *gate:* Missing ElevenLabs credentials do not break alerting; provider status truthfully shows local/Mistral/ElevenLabs availability
@@ -29,6 +28,7 @@ _None_
 - [x] **F-05** Vertical slice: after evidence verifies closure — *gate:* The incident remains open after alert and closes only when after evidence shows the zone clear
 - [x] **F-06** Vertical slice: audit packet and local review sample — *gate:* Closed incident displays before/after evidence, timestamps, reviewer decision, transcript, verification verdict, and a review/eval sample
 - [x] **F-07** Demo timing and fallback controls — *gate:* Demo mode can shorten dwell/clear timers without changing the visible state machine or requiring external providers
+- [x] **F-11** RunPod YOLO perception adapter boundary — *gate:* YOLO-style detections can enter through the perception port without changing safety policy, API orchestration, or UI components
 
 ## Conventions
 
