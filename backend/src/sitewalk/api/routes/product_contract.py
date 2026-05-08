@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from os import environ
 
 from fastapi import APIRouter
 
@@ -16,6 +17,7 @@ from sitewalk.contracts import (
     ZoneType,
 )
 from sitewalk.demo_data import PRIMARY_DEMO_ZONE
+from sitewalk.voice.provider_status import build_voice_provider_statuses
 
 router = APIRouter(prefix="/api", tags=["contracts"])
 
@@ -52,6 +54,7 @@ REFERENCE_PRODUCT_CONTRACT = ProductContract(
     severity_levels=list(Severity),
     zone_types=list(ZoneType),
     provider_boundaries=list(ProviderBoundary),
+    voice_provider_statuses=build_voice_provider_statuses(env=environ),
     reference_zone=PRIMARY_DEMO_ZONE,
     reference_evidence_frame=REFERENCE_EVIDENCE_FRAME,
     reference_observation=REFERENCE_OBSERVATION,

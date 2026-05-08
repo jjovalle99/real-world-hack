@@ -111,6 +111,22 @@ class ProviderBoundary(StrEnum):
     REVIEW_EXPORT = "review_export"
 
 
+class ProviderAvailability(StrEnum):
+    """Provider availability and configuration state."""
+
+    AVAILABLE = "available"
+    CONFIGURED = "configured"
+    UNCONFIGURED = "unconfigured"
+
+
+class VoiceProviderStatus(ContractModel):
+    """Availability status for a voice output provider."""
+
+    provider: AlertProvider
+    availability: ProviderAvailability
+    detail: str
+
+
 class ZonePoint(ContractModel):
     """Normalized image coordinate for a zone polygon."""
 
@@ -452,6 +468,7 @@ class ProductContract(ContractModel):
     severity_levels: list[Severity]
     zone_types: list[ZoneType]
     provider_boundaries: list[ProviderBoundary]
+    voice_provider_statuses: list[VoiceProviderStatus]
     reference_zone: CriticalZone
     reference_evidence_frame: EvidenceFrame
     reference_observation: Observation

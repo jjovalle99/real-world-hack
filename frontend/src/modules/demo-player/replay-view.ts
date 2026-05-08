@@ -1,5 +1,6 @@
 import type { DemoReplay, ObservedState } from "../api-client/types";
 import { formatToken } from "../safety-ui/format-token";
+import { formatAlertProvider } from "../safety-ui/provider-labels";
 
 /** Timing mode token for demo playback controls. */
 export type ReplayTimingMode = DemoReplay["timing"]["options"][number]["mode"];
@@ -286,7 +287,7 @@ function createAlertView(
 
   return {
     audioRef: alertEvent.audio_ref ?? null,
-    providerLabel: formatToken(alertEvent.provider),
+    providerLabel: formatAlertProvider(alertEvent.provider),
     transcript: alertEvent.alert_text,
   };
 }

@@ -677,6 +677,13 @@
             "type": "array",
             "title": "Provider Boundaries"
           },
+          "voice_provider_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceProviderStatus"
+            },
+            "type": "array",
+            "title": "Voice Provider Statuses"
+          },
           "reference_zone": {
             "$ref": "#/components/schemas/CriticalZone"
           },
@@ -699,6 +706,7 @@
           "severity_levels",
           "zone_types",
           "provider_boundaries",
+          "voice_provider_statuses",
           "reference_zone",
           "reference_evidence_frame",
           "reference_observation",
@@ -706,6 +714,16 @@
         ],
         "title": "ProductContract",
         "description": "Contract catalog shared with the frontend."
+      },
+      "ProviderAvailability": {
+        "type": "string",
+        "enum": [
+          "available",
+          "configured",
+          "unconfigured"
+        ],
+        "title": "ProviderAvailability",
+        "description": "Provider availability and configuration state."
       },
       "ProviderBoundary": {
         "type": "string",
@@ -903,6 +921,29 @@
         ],
         "title": "VerificationVerdict",
         "description": "Clearance verification verdicts."
+      },
+      "VoiceProviderStatus": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/AlertProvider"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ProviderAvailability"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "availability",
+          "detail"
+        ],
+        "title": "VoiceProviderStatus",
+        "description": "Availability status for a voice output provider."
       },
       "ZonePoint": {
         "properties": {

@@ -581,6 +581,19 @@ function ContractPanel({
       </section>
 
       <section className="panel-section">
+        <p className="eyebrow">Voice providers</p>
+        <ul className="voice-provider-list">
+          {summary.voiceProviderStatuses.map((status) => (
+            <li key={status.provider}>
+              <strong>{status.providerLabel}</strong>
+              <span>{status.availabilityLabel}</span>
+              <small>{status.detail}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel-section">
         <p className="eyebrow">Backend provider boundaries</p>
         <ul className="boundary-list">
           {summary.providerBoundaryLabels.map((label) => (

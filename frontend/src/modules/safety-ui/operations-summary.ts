@@ -1,5 +1,17 @@
 import type { ProductContract } from "../api-client/types";
 import { formatToken } from "./format-token";
+import { formatAlertProvider } from "./provider-labels";
+
+type VoiceProviderToken =
+  ProductContract["voice_provider_statuses"][number]["provider"];
+
+/** UI-ready status for a voice output provider. */
+export type VoiceProviderStatusSummary = {
+  availabilityLabel: string;
+  detail: string;
+  provider: VoiceProviderToken;
+  providerLabel: string;
+};
 
 /** UI-ready summary derived from generated backend product contracts. */
 export type ContractSummary = {
@@ -11,6 +23,7 @@ export type ContractSummary = {
   referenceIncidentState: string;
   referenceObservationState: string;
   referenceZoneName: string;
+  voiceProviderStatuses: VoiceProviderStatusSummary[];
 };
 
 /** Convert generated backend contract tokens into operations-shell labels. */
@@ -28,5 +41,11 @@ export function createContractSummary(
       contract.reference_observation.observed_state,
     ),
     referenceZoneName: contract.reference_zone.name,
+    voiceProviderStatuses: contract.voice_provider_statuses.map((status) => ({
+      availabilityLabel: formatToken(status.availability),
+      detail: status.detail,
+      provider: status.provider,
+      providerLabel: formatAlertProvider(status.provider),
+    })),
   };
 }

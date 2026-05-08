@@ -4,6 +4,10 @@ from pydantic import Field
 
 from sitewalk.contracts import AlertEvent, AlertProvider, ContractModel
 from sitewalk.providers.ports import VoiceBroadcaster
+from sitewalk.voice.synthesis import (
+    SynthesizedVoiceResult,
+    build_synthesized_voice_broadcaster,
+)
 
 
 class MistralVoxtralAlertRequest(ContractModel):
@@ -14,11 +18,8 @@ class MistralVoxtralAlertRequest(ContractModel):
     model: str
 
 
-class MistralVoxtralAlertResult(ContractModel):
+class MistralVoxtralAlertResult(SynthesizedVoiceResult):
     """Mistral/Voxtral alert synthesis result."""
-
-    audio_ref: str = Field(min_length=1)
-    transcript: str = Field(min_length=1)
 
 
 type MistralVoxtralClient = Callable[
@@ -34,25 +35,16 @@ def build_mistral_voxtral_broadcaster(
 ) -> VoiceBroadcaster:
     """Build a Mistral/Voxtral broadcaster behind the voice port."""
 
-    async def broadcast(alert_event: AlertEvent) -> AlertEvent:
-        result = await client(
-            MistralVoxtralAlertRequest(
-                alert_text=alert_event.alert_text,
-                incident_id=alert_event.incident_id,
-                model=model,
-            ),
-        )
-
-        if result.transcript != alert_event.alert_text:
-            raise ValueError("Mistral transcript must match approved alert text")
-
-        return AlertEvent(
-            incident_id=alert_event.incident_id,
-            approval_actor=alert_event.approval_actor,
+    def build_request(alert_event: AlertEvent) -> MistralVoxtralAlertRequest:
+        return MistralVoxtralAlertRequest(
             alert_text=alert_event.alert_text,
-            provider=AlertProvider.MISTRAL,
-            timestamp=alert_event.timestamp,
-            audio_ref=result.audio_ref,
+            incident_id=alert_event.incident_id,
+            model=model,
         )
 
-    return broadcast
+    return build_synthesized_voice_broadcaster(
+        build_request=build_request,
+        client=client,
+        provider=AlertProvider.MISTRAL,
+        transcript_error="Mistral transcript must match approved alert text",
+    )
