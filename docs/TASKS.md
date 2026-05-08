@@ -1,0 +1,40 @@
+# SiteWalk Sentinel — TASKS
+
+> **Persistent execution state.** This file is the source of truth for what is done, what is next, and what is blocked. It survives sessions and compaction. PLAN remains the source for dependency and scope.
+
+## Active
+
+- [ ] **F-01** Project skeleton and shared product contracts — *gate:* Backend and frontend start successfully, share documented incident/observation concepts, and expose no provider SDKs in UI code
+
+## In Progress
+
+_None._
+
+## Blocked
+
+- [ ] **F-02** Vertical slice: clear/blocked replay appears in operations view — *blocked by:* F-01
+- [ ] **F-03** Vertical slice: sustained blockage opens an incident — *blocked by:* F-02
+- [ ] **F-04** Vertical slice: supervisor approval broadcasts local alert — *blocked by:* F-03
+- [ ] **F-05** Vertical slice: after evidence verifies closure — *blocked by:* F-04
+- [ ] **F-06** Vertical slice: audit packet and local review sample — *blocked by:* F-05
+- [ ] **F-07** Demo timing and fallback controls — *blocked by:* F-06
+- [ ] **F-08** Gemini Robotics-ER clearance verifier adapter — *blocked by:* F-05
+- [ ] **F-09** OpenAI/Foundry structured incident-report adapter — *blocked by:* F-03
+- [ ] **F-10** Mistral Voxtral voice adapter — *blocked by:* F-04
+- [ ] **F-11** RunPod YOLO perception adapter boundary — *blocked by:* F-02
+- [ ] **F-12** Encord export scaffold and local fallback status — *blocked by:* F-06
+- [ ] **F-13** ElevenLabs voice scaffold and provider status — *blocked by:* F-04
+- [ ] **F-14** Cross-provider integration selection — *blocked by:* F-08, F-09, F-10, F-12, F-13
+- [ ] **F-15** Full closed-loop demo rehearsal package — *blocked by:* F-07, F-14
+
+## Done
+
+_None._
+
+## Conventions
+
+- **Status values:** `pending` in Active or Blocked, `in_progress` in In Progress, `completed` in Done.
+- **Annotations:** Add an indented `> *Note:*` only when something notable is discovered. Cap at 200 chars / 2 lines.
+- **TaskTool relationship:** TaskTool is session-only. `TASKS.md` is persistent. Update this file whenever a feature starts, completes, or blocks.
+- **One feature, one row:** If a task needs decomposition, update `PLAN.md` first.
+- **Active refresh:** When a feature completes, move newly unblocked rows from Blocked to Active.
