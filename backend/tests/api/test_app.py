@@ -92,11 +92,13 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
         ObservedState.CLEAR,
         ObservedState.BLOCKED,
         ObservedState.BLOCKED,
+        ObservedState.BLOCKED,
     ]
     assert [frame.assessment.incident_state for frame in replay.frames] == [
         IncidentState.CLEAR,
         IncidentState.DWELL,
         IncidentState.INCIDENT_OPEN,
+        IncidentState.ALERT_BROADCAST,
     ]
     assert all(
         frame.evidence_frame.source == EvidenceSource.REPLAY for frame in replay.frames
@@ -109,6 +111,14 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
     assert replay.frames[1].observation.dwell_duration_seconds > 0
     assert replay.frames[1].evidence_frame.annotations[0].label == "zone_overlap"
     assert replay.frames[2].assessment.incident is not None
+    assert replay.frames[3].assessment.incident is not None
+    assert replay.frames[3].assessment.incident.alert_events[0].alert_text == (
+        "Safety notice: clear the obstruction at Emergency Exit B-3."
+    )
+    assert (
+        replay.frames[3].assessment.incident.alert_events[0].audio_ref
+        == "assets/audio/local-alert.wav"
+    )
 
 
 def test_observation_assessment_rejects_mismatched_incident_state() -> None:

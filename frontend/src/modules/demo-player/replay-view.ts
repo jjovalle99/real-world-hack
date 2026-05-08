@@ -7,8 +7,16 @@ export type IncidentReportView = {
   recommendedAction: string;
 };
 
+/** Alert event fields prepared for the operations rail. */
+export type AlertEventView = {
+  audioRef: string | null;
+  providerLabel: string;
+  transcript: string;
+};
+
 /** Replay frame data prepared for the operations view. */
 export type ReplayFrameView = {
+  alert: AlertEventView | null;
   confidenceLabel: string;
   dwellLabel: string;
   id: string;
@@ -43,6 +51,7 @@ export type ReplayViewModel = {
 /** Convert a backend demo replay into operations view data. */
 export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
   const frameOptions = replay.frames.map((frame) => ({
+    alert: createAlertView(frame.assessment.incident),
     confidenceLabel: formatConfidence(frame.observation.confidence),
     dwellLabel: `${frame.observation.dwell_duration_seconds}s dwell`,
     id: frame.id,
@@ -144,5 +153,21 @@ function createIncidentReportView(
   return {
     hazard: report.hazard,
     recommendedAction: report.recommended_action,
+  };
+}
+
+function createAlertView(
+  incident: DemoReplay["frames"][number]["assessment"]["incident"],
+): AlertEventView | null {
+  const alertEvent = incident?.alert_events?.[0];
+
+  if (alertEvent === undefined) {
+    return null;
+  }
+
+  return {
+    audioRef: alertEvent.audio_ref ?? null,
+    providerLabel: formatToken(alertEvent.provider),
+    transcript: alertEvent.alert_text,
   };
 }

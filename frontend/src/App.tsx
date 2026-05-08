@@ -376,6 +376,24 @@ function ContractPanel({
               </div>
             </dl>
           ) : null}
+          {activeFrame.alert !== null ? (
+            <dl className="incident-details">
+              <div>
+                <dt>Alert</dt>
+                <dd>{activeFrame.alert.transcript}</dd>
+              </div>
+              <div>
+                <dt>Provider</dt>
+                <dd>{activeFrame.alert.providerLabel}</dd>
+              </div>
+              {activeFrame.alert.audioRef !== null ? (
+                <div>
+                  <dt>Audio</dt>
+                  <dd>{activeFrame.alert.audioRef}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
         </section>
       ) : null}
 

@@ -105,6 +105,17 @@
           "timestamp": {
             "type": "string",
             "title": "Timestamp"
+          },
+          "audio_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Ref"
           }
         },
         "additionalProperties": false,

@@ -164,6 +164,7 @@ class AlertEvent(ContractModel):
     alert_text: str
     provider: AlertProvider
     timestamp: str
+    audio_ref: str | None = None
 
 
 class ClearanceVerification(ContractModel):

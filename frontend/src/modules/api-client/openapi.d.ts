@@ -82,6 +82,8 @@ export interface components {
       provider: components["schemas"]["AlertProvider"];
       /** Timestamp */
       timestamp: string;
+      /** Audio Ref */
+      audio_ref?: string | null;
     };
     /**
      * AlertProvider

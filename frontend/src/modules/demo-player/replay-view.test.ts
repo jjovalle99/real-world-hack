@@ -115,6 +115,57 @@ const replay = {
       },
     },
     {
+      id: "replay-frame-alert-broadcast",
+      label: "Approved alert",
+      evidence_frame: {
+        id: "frame-exit-sustained-blocked",
+        source: "replay",
+        timestamp: "2026-05-08T12:00:30Z",
+        image_ref: "assets/demo/exit-blocked.svg",
+        annotations: [{ label: "zone_overlap", confidence: 0.94 }],
+      },
+      observation: {
+        zone_id: "zone-exit-b3",
+        observed_state: "blocked",
+        dwell_duration_seconds: 30,
+        evidence_frame_id: "frame-exit-sustained-blocked",
+        confidence: 0.94,
+      },
+      assessment: {
+        incident_state: "alert_broadcast",
+        policy_reason: "Supervisor approved the local floor alert.",
+        incident: {
+          id: "incident-zone-exit-b3-frame-exit-sustained-blocked",
+          zone_id: "zone-exit-b3",
+          state: "alert_broadcast",
+          severity: "high",
+          before_evidence_frame_id: "frame-exit-sustained-blocked",
+          incident_report: {
+            hazard: "Blocked emergency exit",
+            rationale:
+              "Emergency Exit B-3 has been blocked for 30.0s, meeting the 30.0s dwell threshold.",
+            recommended_action:
+              "Dispatch a floor supervisor to clear the obstruction.",
+            alert_text_candidate:
+              "Safety notice: clear the obstruction at Emergency Exit B-3.",
+          },
+          alert_events: [
+            {
+              incident_id: "incident-zone-exit-b3-frame-exit-sustained-blocked",
+              approval_actor: "demo-supervisor",
+              alert_text:
+                "Safety notice: clear the obstruction at Emergency Exit B-3.",
+              provider: "local_audio",
+              timestamp: "2026-05-08T12:00:35+00:00",
+              audio_ref: "assets/audio/local-alert.wav",
+            },
+          ],
+          verification: null,
+          audit_packet: null,
+        },
+      },
+    },
+    {
       id: "replay-frame-uncertain",
       label: "Low light",
       evidence_frame: {
@@ -190,6 +241,21 @@ describe("createReplayViewModel", () => {
       hazard: "Blocked emergency exit",
       recommendedAction:
         "Dispatch a floor supervisor to clear the obstruction.",
+    });
+  });
+
+  test("exposes approved local alert transcript and provider", () => {
+    const replayView = createReplayViewModel(replay);
+    const alertFrame = selectReplayFrame(
+      replayView,
+      "replay-frame-alert-broadcast",
+    );
+
+    expect(alertFrame.incidentStateLabel).toBe("Alert broadcast");
+    expect(alertFrame.alert).toEqual({
+      audioRef: "assets/audio/local-alert.wav",
+      providerLabel: "Local audio",
+      transcript: "Safety notice: clear the obstruction at Emergency Exit B-3.",
     });
   });
 });
