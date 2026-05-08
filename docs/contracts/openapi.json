@@ -292,6 +292,9 @@
           "zone": {
             "$ref": "#/components/schemas/CriticalZone"
           },
+          "timing": {
+            "$ref": "#/components/schemas/DemoTiming"
+          },
           "frames": {
             "items": {
               "$ref": "#/components/schemas/ReplayFrame"
@@ -307,10 +310,85 @@
           "id",
           "name",
           "zone",
+          "timing",
           "frames"
         ],
         "title": "DemoReplay",
         "description": "Controlled replay source for the primary blocked-exit demo."
+      },
+      "DemoTiming": {
+        "properties": {
+          "default_mode": {
+            "$ref": "#/components/schemas/DemoTimingMode"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/DemoTimingOption"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "default_mode",
+          "options"
+        ],
+        "title": "DemoTiming",
+        "description": "Replay timing options that do not change lifecycle states."
+      },
+      "DemoTimingMode": {
+        "type": "string",
+        "enum": [
+          "stage",
+          "real_time"
+        ],
+        "title": "DemoTimingMode",
+        "description": "Demo replay pacing modes."
+      },
+      "DemoTimingOption": {
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/DemoTimingMode"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "frame_interval_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Frame Interval Ms"
+          },
+          "playback_dwell_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Playback Dwell Seconds"
+          },
+          "playback_clearance_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Playback Clearance Seconds"
+          },
+          "requires_external_providers": {
+            "type": "boolean",
+            "title": "Requires External Providers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "label",
+          "frame_interval_ms",
+          "playback_dwell_seconds",
+          "playback_clearance_seconds",
+          "requires_external_providers"
+        ],
+        "title": "DemoTimingOption",
+        "description": "Single replay pacing option for demo controls."
       },
       "EvidenceAnnotation": {
         "properties": {

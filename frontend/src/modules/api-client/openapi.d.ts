@@ -164,8 +164,41 @@ export interface components {
       /** Name */
       name: string;
       zone: components["schemas"]["CriticalZone"];
+      timing: components["schemas"]["DemoTiming"];
       /** Frames */
       frames: components["schemas"]["ReplayFrame"][];
+    };
+    /**
+     * DemoTiming
+     * @description Replay timing options that do not change lifecycle states.
+     */
+    DemoTiming: {
+      default_mode: components["schemas"]["DemoTimingMode"];
+      /** Options */
+      options: components["schemas"]["DemoTimingOption"][];
+    };
+    /**
+     * DemoTimingMode
+     * @description Demo replay pacing modes.
+     * @enum {string}
+     */
+    DemoTimingMode: "stage" | "real_time";
+    /**
+     * DemoTimingOption
+     * @description Single replay pacing option for demo controls.
+     */
+    DemoTimingOption: {
+      mode: components["schemas"]["DemoTimingMode"];
+      /** Label */
+      label: string;
+      /** Frame Interval Ms */
+      frame_interval_ms: number;
+      /** Playback Dwell Seconds */
+      playback_dwell_seconds: number;
+      /** Playback Clearance Seconds */
+      playback_clearance_seconds: number;
+      /** Requires External Providers */
+      requires_external_providers: boolean;
     };
     /**
      * EvidenceAnnotation

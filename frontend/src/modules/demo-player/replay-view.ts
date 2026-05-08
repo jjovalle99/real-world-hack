@@ -1,6 +1,9 @@
 import type { DemoReplay, ObservedState } from "../api-client/types";
 import { formatToken } from "../safety-ui/format-token";
 
+/** Timing mode token for demo playback controls. */
+export type ReplayTimingMode = DemoReplay["timing"]["options"][number]["mode"];
+
 /** Incident report fields prepared for the operations rail. */
 export type IncidentReportView = {
   hazard: string;
@@ -38,6 +41,17 @@ export type ReviewSampleView = {
   labels: string[];
 };
 
+/** Replay timing option prepared for demo playback controls. */
+export type ReplayTimingOptionView = {
+  clearanceLabel: string;
+  dwellLabel: string;
+  frameIntervalLabel: string;
+  frameIntervalMs: number;
+  label: string;
+  mode: ReplayTimingMode;
+  providerRequirementLabel: string;
+};
+
 /** Replay frame data prepared for the operations view. */
 export type ReplayFrameView = {
   alert: AlertEventView | null;
@@ -68,9 +82,13 @@ export type ZoneBox = {
 
 /** UI-ready replay state for the active operations view frame. */
 export type ReplayViewModel = {
+  defaultTimingMode: DemoReplay["timing"]["default_mode"];
   framesById: ReadonlyMap<string, ReplayFrameView>;
   frameOptions: ReplayFrameView[];
+  nextFrameIdById: ReadonlyMap<string, string>;
   replayName: string;
+  timingOptions: ReplayTimingOptionView[];
+  timingOptionsByMode: ReadonlyMap<ReplayTimingMode, ReplayTimingOptionView>;
   zoneBox: ZoneBox;
   zoneName: string;
 };
@@ -100,11 +118,18 @@ export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
   if (firstFrame === undefined) {
     throw new Error("Demo replay has no frames");
   }
+  const timingOptions = replay.timing.options.map(createTimingOptionView);
 
   return {
+    defaultTimingMode: replay.timing.default_mode,
     framesById: new Map(frameOptions.map((frame) => [frame.id, frame])),
     frameOptions,
+    nextFrameIdById: createNextFrameIdMap(frameOptions),
     replayName: replay.name,
+    timingOptions,
+    timingOptionsByMode: new Map(
+      timingOptions.map((option) => [option.mode, option]),
+    ),
     zoneBox: createZoneBox(replay),
     zoneName: replay.zone.name,
   };
@@ -122,6 +147,34 @@ export function selectReplayFrame(
   }
 
   return replayView.framesById.get(activeFrameId) ?? firstFrame;
+}
+
+/** Select the requested timing option, falling back to the default mode. */
+export function selectReplayTiming(
+  replayView: ReplayViewModel,
+  activeTimingMode: ReplayTimingMode | null,
+): ReplayTimingOptionView {
+  const defaultTiming = replayView.timingOptionsByMode.get(
+    replayView.defaultTimingMode,
+  );
+
+  if (defaultTiming === undefined) {
+    throw new Error("Demo replay default timing is unavailable");
+  }
+
+  if (activeTimingMode === null) {
+    return defaultTiming;
+  }
+
+  return replayView.timingOptionsByMode.get(activeTimingMode) ?? defaultTiming;
+}
+
+/** Select the next replay frame id, or null at the end of the replay. */
+export function selectNextReplayFrameId(
+  replayView: ReplayViewModel,
+  activeFrameId: string,
+): string | null {
+  return replayView.nextFrameIdById.get(activeFrameId) ?? null;
 }
 
 /** Build accessible image text for a selected replay frame. */
@@ -169,6 +222,42 @@ function formatConfidence(confidence: number | null | undefined): string {
   }
 
   return `${Math.round(confidence * 100)}% confidence`;
+}
+
+function formatSeconds(seconds: number): string {
+  return `${Number(seconds.toFixed(1))}s`;
+}
+
+function createNextFrameIdMap(
+  frameOptions: ReplayFrameView[],
+): ReadonlyMap<string, string> {
+  return new Map(
+    frameOptions.flatMap((frame, index) => {
+      const nextFrame = frameOptions[index + 1];
+
+      if (nextFrame === undefined) {
+        return [];
+      }
+
+      return [[frame.id, nextFrame.id]];
+    }),
+  );
+}
+
+function createTimingOptionView(
+  option: DemoReplay["timing"]["options"][number],
+): ReplayTimingOptionView {
+  return {
+    clearanceLabel: `${formatSeconds(option.playback_clearance_seconds)} clearance`,
+    dwellLabel: `${formatSeconds(option.playback_dwell_seconds)} dwell`,
+    frameIntervalLabel: `${option.frame_interval_ms}ms/frame`,
+    frameIntervalMs: option.frame_interval_ms,
+    label: option.label,
+    mode: option.mode,
+    providerRequirementLabel: option.requires_external_providers
+      ? "Provider required"
+      : "Local fallback ready",
+  };
 }
 
 function createIncidentReportView(

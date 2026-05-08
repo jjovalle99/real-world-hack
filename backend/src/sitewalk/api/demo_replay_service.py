@@ -29,6 +29,7 @@ def assess_demo_replay(replay: ObservationReplay) -> DemoReplay:
         id=replay.id,
         name=replay.name,
         zone=replay.zone,
+        timing=replay.timing,
         frames=[
             *assessed_frames,
             alert_frame,

@@ -4,6 +4,7 @@ import type { DemoReplay, ObservedState } from "../api-client/types";
 import {
   createReplayImageAlt,
   createReplayViewModel,
+  selectNextReplayFrameId,
   selectReplayFrame,
 } from "./replay-view";
 
@@ -25,6 +26,27 @@ const replay = {
       severity: "high",
       escalation_channel: "floor_supervisor",
     },
+  },
+  timing: {
+    default_mode: "stage",
+    options: [
+      {
+        mode: "stage",
+        label: "Stage timing",
+        frame_interval_ms: 900,
+        playback_dwell_seconds: 3,
+        playback_clearance_seconds: 2,
+        requires_external_providers: false,
+      },
+      {
+        mode: "real_time",
+        label: "Real-time timing",
+        frame_interval_ms: 5000,
+        playback_dwell_seconds: 30,
+        playback_clearance_seconds: 15,
+        requires_external_providers: false,
+      },
+    ],
   },
   frames: [
     {
@@ -225,6 +247,47 @@ describe("createReplayViewModel", () => {
     expect(createReplayImageAlt(replayView, blockedFrame)).toBe(
       "Transient blockage replay frame for Emergency Exit B-3",
     );
+  });
+
+  test("exposes demo timing options without changing replay state order", () => {
+    const replayView = createReplayViewModel(replay);
+
+    expect(replayView.defaultTimingMode).toBe("stage");
+    expect(replayView.timingOptions).toEqual([
+      {
+        clearanceLabel: "2s clearance",
+        dwellLabel: "3s dwell",
+        frameIntervalLabel: "900ms/frame",
+        frameIntervalMs: 900,
+        label: "Stage timing",
+        mode: "stage",
+        providerRequirementLabel: "Local fallback ready",
+      },
+      {
+        clearanceLabel: "15s clearance",
+        dwellLabel: "30s dwell",
+        frameIntervalLabel: "5000ms/frame",
+        frameIntervalMs: 5000,
+        label: "Real-time timing",
+        mode: "real_time",
+        providerRequirementLabel: "Local fallback ready",
+      },
+    ]);
+    expect(
+      replayView.frameOptions.map((frame) => frame.incidentStateLabel),
+    ).toEqual([
+      "Clear",
+      "Dwell",
+      "Incident open",
+      "Alert broadcast",
+      "Uncertain",
+    ]);
+    expect(selectNextReplayFrameId(replayView, "replay-frame-clear")).toBe(
+      "replay-frame-blocked",
+    );
+    expect(
+      selectNextReplayFrameId(replayView, "replay-frame-uncertain"),
+    ).toBeNull();
   });
 
   test("preserves uncertain observations instead of treating them as clear", () => {

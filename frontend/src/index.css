@@ -272,6 +272,97 @@ h2 {
   font-size: 0.9rem;
 }
 
+.playback-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.playback-status {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.playback-status strong,
+.playback-status span {
+  overflow-wrap: anywhere;
+}
+
+.playback-status strong {
+  color: var(--ink);
+}
+
+.playback-status span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.playback-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.playback-actions button,
+.timing-control {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.playback-actions button {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-weight: 800;
+}
+
+.timing-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.timing-control {
+  display: grid;
+  min-width: 0;
+  min-height: 68px;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.timing-control[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--surface-muted);
+}
+
+.timing-control strong,
+.timing-control span,
+.timing-control small {
+  overflow-wrap: anywhere;
+}
+
+.timing-control strong {
+  color: var(--ink);
+}
+
+.timing-control span,
+.timing-control small {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 .replay-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

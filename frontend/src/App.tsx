@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { apiClient, getApiBaseUrl } from "./modules/api-client/client";
 import type {
@@ -12,8 +12,12 @@ import {
   createReplayImageAlt,
   createReplayViewModel,
   type ReplayFrameView,
+  type ReplayTimingMode,
+  type ReplayTimingOptionView,
   type ReplayViewModel,
+  selectNextReplayFrameId,
   selectReplayFrame,
+  selectReplayTiming,
 } from "./modules/demo-player/replay-view";
 import {
   type ContractSummary,
@@ -43,6 +47,11 @@ type DetailRow = {
 function App() {
   const [loadState, setLoadState] = useState<OperationsLoadState>(initialState);
   const [activeFrameId, setActiveFrameId] = useState("");
+  const [activeTimingMode, setActiveTimingMode] =
+    useState<ReplayTimingMode | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackEpoch, setPlaybackEpoch] = useState(0);
+  const playbackEpochRef = useRef(playbackEpoch);
   const replay = loadState.status === "ready" ? loadState.replay : null;
   const contractSummary =
     loadState.status === "ready"
@@ -54,6 +63,30 @@ function App() {
   );
   const activeReplayFrame =
     replayView === null ? null : selectReplayFrame(replayView, activeFrameId);
+  const activeReplayTiming =
+    replayView === null
+      ? null
+      : selectReplayTiming(replayView, activeTimingMode);
+
+  useEffect(() => {
+    if (!isPlaying || replayView === null || activeReplayTiming === null) {
+      return;
+    }
+
+    playbackEpochRef.current = playbackEpoch;
+    const nextFrameId = selectNextReplayFrameId(replayView, activeFrameId);
+
+    if (nextFrameId === null) {
+      setIsPlaying(false);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setActiveFrameId(nextFrameId);
+    }, activeReplayTiming.frameIntervalMs);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeFrameId, activeReplayTiming, isPlaying, playbackEpoch, replayView]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,6 +143,8 @@ function App() {
           status: "ready",
         });
         setActiveFrameId(firstFrame.id);
+        setActiveTimingMode(replayResult.data.timing.default_mode);
+        setIsPlaying(false);
       } catch (error: unknown) {
         if (signal.aborted || isAbortError(error)) {
           return;
@@ -130,6 +165,23 @@ function App() {
     };
   }, []);
 
+  function restartReplay() {
+    const firstFrame = replayView?.frameOptions[0];
+
+    if (firstFrame === undefined) {
+      return;
+    }
+
+    setActiveFrameId(firstFrame.id);
+    setIsPlaying(true);
+    setPlaybackEpoch((epoch) => epoch + 1);
+  }
+
+  function selectManualFrame(frameId: string) {
+    setActiveFrameId(frameId);
+    setIsPlaying(false);
+  }
+
   return (
     <main className="operations-shell">
       <header className="topbar">
@@ -148,7 +200,13 @@ function App() {
             <ReplayStage
               activeFrameId={activeFrameId}
               activeFrame={activeReplayFrame}
-              onFrameSelect={setActiveFrameId}
+              activeTiming={activeReplayTiming}
+              activeTimingMode={activeTimingMode}
+              isPlaying={isPlaying}
+              onFrameSelect={selectManualFrame}
+              onPlayingChange={setIsPlaying}
+              onRestart={restartReplay}
+              onTimingSelect={setActiveTimingMode}
               replayView={replayView}
             />
           ) : (
@@ -230,12 +288,24 @@ function isAbortError(error: unknown): boolean {
 function ReplayStage({
   activeFrameId,
   activeFrame,
+  activeTiming,
+  activeTimingMode,
+  isPlaying,
   onFrameSelect,
+  onPlayingChange,
+  onRestart,
+  onTimingSelect,
   replayView,
 }: {
   activeFrameId: string;
   activeFrame: ReplayFrameView;
+  activeTiming: ReplayTimingOptionView | null;
+  activeTimingMode: ReplayTimingMode | null;
+  isPlaying: boolean;
   onFrameSelect: (frameId: string) => void;
+  onPlayingChange: (isPlaying: boolean) => void;
+  onRestart: () => void;
+  onTimingSelect: (timingMode: ReplayTimingMode) => void;
   replayView: ReplayViewModel;
 }) {
   return (
@@ -254,6 +324,43 @@ function ReplayStage({
         <ObservationMarker observedState={activeFrame.observedState} />
         <div className="timestamp">{activeFrame.timestamp}</div>
       </div>
+
+      {activeTiming !== null ? (
+        <div className="playback-bar">
+          <div className="playback-status">
+            <strong>{activeTiming.label}</strong>
+            <span>
+              {activeTiming.frameIntervalLabel} · {activeTiming.dwellLabel} ·{" "}
+              {activeTiming.clearanceLabel}
+            </span>
+          </div>
+          <div className="playback-actions">
+            <button onClick={onRestart} type="button">
+              Restart
+            </button>
+            <button onClick={() => onPlayingChange(!isPlaying)} type="button">
+              {isPlaying ? "Pause" : "Play"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <fieldset className="timing-controls">
+        <legend className="visually-hidden">Demo timing</legend>
+        {replayView.timingOptions.map((timing) => (
+          <button
+            aria-pressed={timing.mode === activeTimingMode}
+            className="timing-control"
+            key={timing.mode}
+            onClick={() => onTimingSelect(timing.mode)}
+            type="button"
+          >
+            <strong>{timing.label}</strong>
+            <span>{timing.frameIntervalLabel}</span>
+            <small>{timing.providerRequirementLabel}</small>
+          </button>
+        ))}
+      </fieldset>
 
       <fieldset className="replay-controls">
         <legend className="visually-hidden">Replay frames</legend>

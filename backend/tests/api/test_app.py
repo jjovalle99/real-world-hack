@@ -13,6 +13,9 @@ from sitewalk.contracts import (
     CriticalZone,
     CriticalZonePolicy,
     DemoReplay,
+    DemoTiming,
+    DemoTimingMode,
+    DemoTimingOption,
     EvidenceFrame,
     EvidenceSource,
     ExportStatus,
@@ -100,6 +103,17 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
     replay = DemoReplay.model_validate(response.json())
     assert replay.id == "blocked-exit-b3"
     assert replay.zone.name == "Emergency Exit B-3"
+    assert replay.timing.default_mode == DemoTimingMode.STAGE
+    assert [option.mode for option in replay.timing.options] == [
+        DemoTimingMode.STAGE,
+        DemoTimingMode.REAL_TIME,
+    ]
+    assert replay.timing.options[0].frame_interval_ms < (
+        replay.timing.options[1].frame_interval_ms
+    )
+    assert all(
+        not option.requires_external_providers for option in replay.timing.options
+    )
     assert [frame.observation.observed_state for frame in replay.frames] == [
         ObservedState.CLEAR,
         ObservedState.BLOCKED,
@@ -193,6 +207,7 @@ def test_demo_replay_alerts_after_first_incident_frame_not_fixed_index() -> None
             id=replay.id,
             name=replay.name,
             zone=replay.zone,
+            timing=replay.timing,
             frames=[
                 *replay.frames[:2],
                 extra_preincident_frame,
@@ -231,6 +246,7 @@ def test_demo_replay_stops_verification_after_closure() -> None:
             id=replay.id,
             name=replay.name,
             zone=replay.zone,
+            timing=replay.timing,
             frames=[*replay.frames, post_closure_frame],
         ),
     )
@@ -383,6 +399,31 @@ def test_safety_incident_rejects_verified_clear_with_blocked_verdict() -> None:
         )
 
 
+def test_demo_timing_rejects_duplicate_modes() -> None:
+    with pytest.raises(ValidationError):
+        DemoTiming(
+            default_mode=DemoTimingMode.STAGE,
+            options=[
+                DemoTimingOption(
+                    mode=DemoTimingMode.STAGE,
+                    label="Stage timing",
+                    frame_interval_ms=900,
+                    playback_dwell_seconds=3,
+                    playback_clearance_seconds=2,
+                    requires_external_providers=False,
+                ),
+                DemoTimingOption(
+                    mode=DemoTimingMode.STAGE,
+                    label="Duplicate stage timing",
+                    frame_interval_ms=1200,
+                    playback_dwell_seconds=4,
+                    playback_clearance_seconds=2,
+                    requires_external_providers=False,
+                ),
+            ],
+        )
+
+
 def test_replay_frame_rejects_mismatched_observation_evidence() -> None:
     evidence_frame = EvidenceFrame(
         id="frame-one",
@@ -411,6 +452,7 @@ def test_replay_frame_rejects_mismatched_observation_evidence() -> None:
 
 
 def test_demo_replay_rejects_frame_from_another_zone() -> None:
+    replay = build_blocked_exit_replay()
     evidence_frame = EvidenceFrame(
         id="frame-one",
         source=EvidenceSource.REPLAY,
@@ -453,5 +495,6 @@ def test_demo_replay_rejects_frame_from_another_zone() -> None:
                     escalation_channel="floor_supervisor",
                 ),
             ),
+            timing=replay.timing,
             frames=[replay_frame, replay_frame],
         )

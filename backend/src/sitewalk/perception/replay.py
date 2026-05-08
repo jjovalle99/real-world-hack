@@ -4,6 +4,9 @@ from sitewalk.contracts import (
     EvidenceAnnotation,
     EvidenceFrame,
     EvidenceSource,
+    DemoTiming,
+    DemoTimingMode,
+    DemoTimingOption,
     Observation,
     ObservationReplay,
     ObservationReplayFrame,
@@ -18,6 +21,27 @@ def build_blocked_exit_replay() -> ObservationReplay:
         id="blocked-exit-b3",
         name="Blocked exit replay",
         zone=PRIMARY_DEMO_ZONE,
+        timing=DemoTiming(
+            default_mode=DemoTimingMode.STAGE,
+            options=[
+                DemoTimingOption(
+                    mode=DemoTimingMode.STAGE,
+                    label="Stage timing",
+                    frame_interval_ms=900,
+                    playback_dwell_seconds=3,
+                    playback_clearance_seconds=2,
+                    requires_external_providers=False,
+                ),
+                DemoTimingOption(
+                    mode=DemoTimingMode.REAL_TIME,
+                    label="Real-time timing",
+                    frame_interval_ms=5000,
+                    playback_dwell_seconds=30,
+                    playback_clearance_seconds=15,
+                    requires_external_providers=False,
+                ),
+            ],
+        ),
         frames=[
             build_observation_replay_frame(
                 id="replay-frame-clear",

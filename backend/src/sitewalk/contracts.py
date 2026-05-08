@@ -42,6 +42,13 @@ class IncidentState(StrEnum):
     UNCERTAIN = "uncertain"
 
 
+class DemoTimingMode(StrEnum):
+    """Demo replay pacing modes."""
+
+    STAGE = "stage"
+    REAL_TIME = "real_time"
+
+
 class Severity(StrEnum):
     """Incident severity levels."""
 
@@ -127,6 +134,36 @@ class CriticalZone(ContractModel):
     zone_type: ZoneType
     geometry: list[ZonePoint] = Field(min_length=3)
     policy: CriticalZonePolicy
+
+
+class DemoTimingOption(ContractModel):
+    """Single replay pacing option for demo controls."""
+
+    mode: DemoTimingMode
+    label: str
+    frame_interval_ms: int = Field(gt=0)
+    playback_dwell_seconds: float = Field(gt=0)
+    playback_clearance_seconds: float = Field(gt=0)
+    requires_external_providers: bool
+
+
+class DemoTiming(ContractModel):
+    """Replay timing options that do not change lifecycle states."""
+
+    default_mode: DemoTimingMode
+    options: list[DemoTimingOption] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_default_mode(self) -> Self:
+        modes = [option.mode for option in self.options]
+
+        if len(set(modes)) != len(modes):
+            raise ValueError("timing option modes must be unique")
+
+        if self.default_mode not in set(modes):
+            raise ValueError("default timing mode must be present in options")
+
+        return self
 
 
 class EvidenceAnnotation(ContractModel):
@@ -335,6 +372,7 @@ class ObservationReplay(ContractModel):
     id: str
     name: str
     zone: CriticalZone
+    timing: DemoTiming
     frames: list[ObservationReplayFrame] = Field(min_length=2)
 
     @model_validator(mode="after")
@@ -370,6 +408,7 @@ class DemoReplay(ContractModel):
     id: str
     name: str
     zone: CriticalZone
+    timing: DemoTiming
     frames: list[ReplayFrame] = Field(min_length=2)
 
     @model_validator(mode="after")
