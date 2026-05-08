@@ -13,10 +13,13 @@ from sitewalk.contracts import (
     EvidenceFrame,
     EvidenceSource,
     HealthResponse,
+    IncidentState,
     Observation,
+    ObservationAssessment,
     ObservedState,
     ProductContract,
     ReplayFrame,
+    SafetyIncident,
     Severity,
     ZonePoint,
     ZoneType,
@@ -88,6 +91,12 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
     assert [frame.observation.observed_state for frame in replay.frames] == [
         ObservedState.CLEAR,
         ObservedState.BLOCKED,
+        ObservedState.BLOCKED,
+    ]
+    assert [frame.assessment.incident_state for frame in replay.frames] == [
+        IncidentState.CLEAR,
+        IncidentState.DWELL,
+        IncidentState.INCIDENT_OPEN,
     ]
     assert all(
         frame.evidence_frame.source == EvidenceSource.REPLAY for frame in replay.frames
@@ -99,6 +108,37 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
     assert replay.frames[0].observation.dwell_duration_seconds == 0
     assert replay.frames[1].observation.dwell_duration_seconds > 0
     assert replay.frames[1].evidence_frame.annotations[0].label == "zone_overlap"
+    assert replay.frames[2].assessment.incident is not None
+
+
+def test_observation_assessment_rejects_mismatched_incident_state() -> None:
+    evidence_frame = EvidenceFrame(
+        id="frame-one",
+        source=EvidenceSource.REPLAY,
+        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
+        image_ref="assets/demo/exit-blocked.svg",
+    )
+
+    with pytest.raises(ValidationError):
+        ObservationAssessment(
+            incident_state=IncidentState.CLEAR,
+            policy_reason="test",
+            incident=SafetyIncident(
+                id="incident-one",
+                zone_id="zone-exit-b3",
+                state=IncidentState.INCIDENT_OPEN,
+                severity=Severity.HIGH,
+                before_evidence_frame_id=evidence_frame.id,
+            ),
+        )
+
+
+def test_observation_assessment_requires_incident_for_incident_open() -> None:
+    with pytest.raises(ValidationError):
+        ObservationAssessment(
+            incident_state=IncidentState.INCIDENT_OPEN,
+            policy_reason="test",
+        )
 
 
 def test_replay_frame_rejects_mismatched_observation_evidence() -> None:
@@ -121,6 +161,10 @@ def test_replay_frame_rejects_mismatched_observation_evidence() -> None:
                 evidence_frame_id="frame-two",
                 confidence=0.98,
             ),
+            assessment=ObservationAssessment(
+                incident_state=IncidentState.CLEAR,
+                policy_reason="test",
+            ),
         )
 
 
@@ -141,6 +185,10 @@ def test_demo_replay_rejects_frame_from_another_zone() -> None:
             dwell_duration_seconds=0,
             evidence_frame_id=evidence_frame.id,
             confidence=0.98,
+        ),
+        assessment=ObservationAssessment(
+            incident_state=IncidentState.CLEAR,
+            policy_reason="test",
         ),
     )
 

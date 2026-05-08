@@ -14,6 +14,3 @@ export type ObservedState = components["schemas"]["ObservedState"];
 
 /** Evidence-backed observation state from the backend contract. */
 export type Observation = components["schemas"]["Observation"];
-
-/** Safety incident state from the backend contract. */
-export type SafetyIncident = components["schemas"]["SafetyIncident"];

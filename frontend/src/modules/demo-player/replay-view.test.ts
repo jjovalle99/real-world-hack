@@ -44,10 +44,15 @@ const replay = {
         evidence_frame_id: "frame-exit-clear",
         confidence: 0.98,
       },
+      assessment: {
+        incident_state: "clear",
+        policy_reason: "Zone is clear.",
+        incident: null,
+      },
     },
     {
       id: "replay-frame-blocked",
-      label: "Blocked exit",
+      label: "Transient blockage",
       evidence_frame: {
         id: "frame-exit-blocked",
         source: "replay",
@@ -61,6 +66,52 @@ const replay = {
         dwell_duration_seconds: 8,
         evidence_frame_id: "frame-exit-blocked",
         confidence: 0.94,
+      },
+      assessment: {
+        incident_state: "dwell",
+        policy_reason: "Blocked for 8.0s of 30.0s dwell threshold.",
+        incident: null,
+      },
+    },
+    {
+      id: "replay-frame-incident",
+      label: "Sustained blockage",
+      evidence_frame: {
+        id: "frame-exit-sustained-blocked",
+        source: "replay",
+        timestamp: "2026-05-08T12:00:30Z",
+        image_ref: "assets/demo/exit-blocked.svg",
+        annotations: [{ label: "zone_overlap", confidence: 0.94 }],
+      },
+      observation: {
+        zone_id: "zone-exit-b3",
+        observed_state: "blocked",
+        dwell_duration_seconds: 30,
+        evidence_frame_id: "frame-exit-sustained-blocked",
+        confidence: 0.94,
+      },
+      assessment: {
+        incident_state: "incident_open",
+        policy_reason: "Blocked for 30.0s, meeting the 30.0s dwell threshold.",
+        incident: {
+          id: "incident-zone-exit-b3-frame-exit-sustained-blocked",
+          zone_id: "zone-exit-b3",
+          state: "incident_open",
+          severity: "high",
+          before_evidence_frame_id: "frame-exit-sustained-blocked",
+          incident_report: {
+            hazard: "Blocked emergency exit",
+            rationale:
+              "Emergency Exit B-3 has been blocked for 30.0s, meeting the 30.0s dwell threshold.",
+            recommended_action:
+              "Dispatch a floor supervisor to clear the obstruction.",
+            alert_text_candidate:
+              "Safety notice: clear the obstruction at Emergency Exit B-3.",
+          },
+          alert_events: [],
+          verification: null,
+          audit_packet: null,
+        },
       },
     },
     {
@@ -80,6 +131,11 @@ const replay = {
         evidence_frame_id: "frame-exit-uncertain",
         confidence: 0.52,
       },
+      assessment: {
+        incident_state: "uncertain",
+        policy_reason: "Observation is uncertain.",
+        incident: null,
+      },
     },
   ],
 } satisfies DemoReplay;
@@ -92,9 +148,11 @@ describe("createReplayViewModel", () => {
 
     expect(clearFrame.label).toBe("Clear exit");
     expect(clearFrame.observationLabel).toBe("Clear");
+    expect(clearFrame.incidentStateLabel).toBe("Clear");
     expect(clearFrame.observedState).toBe("clear");
-    expect(blockedFrame.label).toBe("Blocked exit");
+    expect(blockedFrame.label).toBe("Transient blockage");
     expect(blockedFrame.observationLabel).toBe("Blocked");
+    expect(blockedFrame.incidentStateLabel).toBe("Dwell");
     expect(blockedFrame.observedState).toBe("blocked");
     expect(replayView.zoneBox).toEqual({
       height: "64%",
@@ -103,7 +161,7 @@ describe("createReplayViewModel", () => {
       width: "44%",
     });
     expect(createReplayImageAlt(replayView, blockedFrame)).toBe(
-      "Blocked exit replay frame for Emergency Exit B-3",
+      "Transient blockage replay frame for Emergency Exit B-3",
     );
   });
 
@@ -116,5 +174,22 @@ describe("createReplayViewModel", () => {
 
     expect(uncertainFrame.observedState).toBe("uncertain");
     expect(uncertainFrame.observationLabel).toBe("Uncertain");
+  });
+
+  test("exposes sustained-blockage incident details for the incident rail", () => {
+    const replayView = createReplayViewModel(replay);
+    const incidentFrame = selectReplayFrame(
+      replayView,
+      "replay-frame-incident",
+    );
+
+    expect(incidentFrame.incidentStateLabel).toBe("Incident open");
+    expect(incidentFrame.policyReason).toContain("meeting the 30.0s");
+    expect(incidentFrame.incidentSeverity).toBe("high");
+    expect(incidentFrame.incidentReport).toEqual({
+      hazard: "Blocked emergency exit",
+      recommendedAction:
+        "Dispatch a floor supervisor to clear the obstruction.",
+    });
   });
 });

@@ -253,6 +253,16 @@ export interface components {
       confidence?: number | null;
     };
     /**
+     * ObservationAssessment
+     * @description Policy assessment for a critical-zone observation.
+     */
+    ObservationAssessment: {
+      incident_state: components["schemas"]["IncidentState"];
+      /** Policy Reason */
+      policy_reason: string;
+      incident?: components["schemas"]["SafetyIncident"] | null;
+    };
+    /**
      * ObservedState
      * @description Observed state of a monitored critical zone.
      * @enum {string}
@@ -305,6 +315,7 @@ export interface components {
       label: string;
       evidence_frame: components["schemas"]["EvidenceFrame"];
       observation: components["schemas"]["Observation"];
+      assessment: components["schemas"]["ObservationAssessment"];
     };
     /**
      * SafetyIncident

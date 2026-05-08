@@ -1,15 +1,25 @@
 import type { DemoReplay, ObservedState } from "../api-client/types";
 import { formatToken } from "../safety-ui/format-token";
 
+/** Incident report fields prepared for the operations rail. */
+export type IncidentReportView = {
+  hazard: string;
+  recommendedAction: string;
+};
+
 /** Replay frame data prepared for the operations view. */
 export type ReplayFrameView = {
   confidenceLabel: string;
   dwellLabel: string;
   id: string;
   imageRef: string;
+  incidentReport: IncidentReportView | null;
+  incidentSeverity: string;
+  incidentStateLabel: string;
   label: string;
   observedState: ObservedState;
   observationLabel: string;
+  policyReason: string;
   timestamp: string;
 };
 
@@ -37,9 +47,13 @@ export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
     dwellLabel: `${frame.observation.dwell_duration_seconds}s dwell`,
     id: frame.id,
     imageRef: frame.evidence_frame.image_ref,
+    incidentReport: createIncidentReportView(frame.assessment.incident),
+    incidentSeverity: frame.assessment.incident?.severity ?? "none",
+    incidentStateLabel: formatToken(frame.assessment.incident_state),
     label: frame.label,
     observedState: frame.observation.observed_state,
     observationLabel: formatToken(frame.observation.observed_state),
+    policyReason: frame.assessment.policy_reason,
     timestamp: frame.evidence_frame.timestamp,
   }));
   const firstFrame = frameOptions[0];
@@ -116,4 +130,19 @@ function formatConfidence(confidence: number | null | undefined): string {
   }
 
   return `${Math.round(confidence * 100)}% confidence`;
+}
+
+function createIncidentReportView(
+  incident: DemoReplay["frames"][number]["assessment"]["incident"],
+): IncidentReportView | null {
+  const report = incident?.incident_report;
+
+  if (report === undefined || report === null) {
+    return null;
+  }
+
+  return {
+    hazard: report.hazard,
+    recommendedAction: report.recommended_action,
+  };
 }

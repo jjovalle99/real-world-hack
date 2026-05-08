@@ -170,6 +170,7 @@ function App() {
 
           {loadState.status === "ready" && contractSummary !== null ? (
             <ContractPanel
+              activeFrame={activeReplayFrame}
               contract={loadState.contract}
               summary={contractSummary}
             />
@@ -314,12 +315,16 @@ function ObservationMarker({
 }
 
 function ContractPanel({
+  activeFrame,
   contract,
   summary,
 }: {
+  activeFrame: ReplayFrameView | null;
   contract: ProductContract;
   summary: ContractSummary;
 }) {
+  const incidentReport = activeFrame?.incidentReport ?? null;
+
   return (
     <>
       <section className="panel-section">
@@ -332,18 +337,47 @@ function ContractPanel({
           </div>
           <div>
             <dt>Observed</dt>
-            <dd>{summary.referenceObservationState}</dd>
+            <dd>
+              {activeFrame?.observationLabel ??
+                summary.referenceObservationState}
+            </dd>
           </div>
           <div>
             <dt>Incident</dt>
-            <dd>{summary.referenceIncidentState}</dd>
+            <dd>
+              {activeFrame?.incidentStateLabel ??
+                summary.referenceIncidentState}
+            </dd>
           </div>
           <div>
             <dt>Severity</dt>
-            <dd>{contract.reference_incident.severity}</dd>
+            <dd>
+              {activeFrame?.incidentSeverity ??
+                contract.reference_incident.severity}
+            </dd>
           </div>
         </dl>
       </section>
+
+      {activeFrame !== null ? (
+        <section className="panel-section">
+          <p className="eyebrow">Policy assessment</p>
+          <h2>{activeFrame.incidentStateLabel}</h2>
+          <p className="assessment-reason">{activeFrame.policyReason}</p>
+          {incidentReport !== null ? (
+            <dl className="incident-details">
+              <div>
+                <dt>Hazard</dt>
+                <dd>{incidentReport.hazard}</dd>
+              </div>
+              <div>
+                <dt>Response</dt>
+                <dd>{incidentReport.recommendedAction}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="panel-section">
         <p className="eyebrow">Observation states</p>

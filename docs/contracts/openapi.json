@@ -474,6 +474,35 @@
         "title": "Observation",
         "description": "Evidence-backed critical-zone observation."
       },
+      "ObservationAssessment": {
+        "properties": {
+          "incident_state": {
+            "$ref": "#/components/schemas/IncidentState"
+          },
+          "policy_reason": {
+            "type": "string",
+            "title": "Policy Reason"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafetyIncident"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "incident_state",
+          "policy_reason"
+        ],
+        "title": "ObservationAssessment",
+        "description": "Policy assessment for a critical-zone observation."
+      },
       "ObservedState": {
         "type": "string",
         "enum": [
@@ -584,6 +613,9 @@
           },
           "observation": {
             "$ref": "#/components/schemas/Observation"
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/ObservationAssessment"
           }
         },
         "additionalProperties": false,
@@ -592,7 +624,8 @@
           "id",
           "label",
           "evidence_frame",
-          "observation"
+          "observation",
+          "assessment"
         ],
         "title": "ReplayFrame",
         "description": "Single replay frame paired with its critical-zone observation."

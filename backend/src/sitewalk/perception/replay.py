@@ -1,69 +1,95 @@
 from datetime import UTC, datetime
 
 from sitewalk.contracts import (
-    DemoReplay,
     EvidenceAnnotation,
     EvidenceFrame,
     EvidenceSource,
     Observation,
+    ObservationReplay,
+    ObservationReplayFrame,
     ObservedState,
-    ReplayFrame,
 )
 from sitewalk.demo_data import PRIMARY_DEMO_ZONE
 
 
-def build_blocked_exit_replay() -> DemoReplay:
+def build_blocked_exit_replay() -> ObservationReplay:
     """Build the controlled clear-to-blocked emergency-exit replay."""
-    clear_evidence = EvidenceFrame(
-        id="frame-exit-clear",
-        source=EvidenceSource.REPLAY,
-        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
-        image_ref="assets/demo/exit-clear.svg",
-        annotations=[
-            EvidenceAnnotation(label="zone_clear", confidence=0.98),
-        ],
-    )
-    blocked_evidence = EvidenceFrame(
-        id="frame-exit-blocked",
-        source=EvidenceSource.REPLAY,
-        timestamp=datetime(2026, 5, 8, 12, 0, 8, tzinfo=UTC),
-        image_ref="assets/demo/exit-blocked.svg",
-        annotations=[
-            EvidenceAnnotation(label="zone_overlap", confidence=0.94),
-        ],
-    )
-
-    return DemoReplay(
+    return ObservationReplay(
         id="blocked-exit-b3",
         name="Blocked exit replay",
         zone=PRIMARY_DEMO_ZONE,
         frames=[
-            ReplayFrame(
+            build_observation_replay_frame(
                 id="replay-frame-clear",
                 label="Clear exit",
-                evidence_frame=clear_evidence,
-                observation=Observation(
-                    zone_id=PRIMARY_DEMO_ZONE.id,
-                    observed_state=ObservedState.CLEAR,
-                    dwell_duration_seconds=0,
-                    evidence_frame_id=clear_evidence.id,
-                    confidence=0.98,
-                ),
+                evidence_frame_id="frame-exit-clear",
+                observed_state=ObservedState.CLEAR,
+                dwell_seconds=0,
+                seconds=0,
+                image_ref="assets/demo/exit-clear.svg",
+                annotation_label="zone_clear",
+                confidence=0.98,
             ),
-            ReplayFrame(
+            build_observation_replay_frame(
                 id="replay-frame-blocked",
-                label="Blocked exit",
-                evidence_frame=blocked_evidence,
-                observation=Observation(
-                    zone_id=PRIMARY_DEMO_ZONE.id,
-                    observed_state=ObservedState.BLOCKED,
-                    dwell_duration_seconds=8,
-                    evidence_frame_id=blocked_evidence.id,
-                    confidence=0.94,
-                ),
+                label="Transient blockage",
+                evidence_frame_id="frame-exit-blocked",
+                observed_state=ObservedState.BLOCKED,
+                dwell_seconds=8,
+                seconds=8,
+                image_ref="assets/demo/exit-blocked.svg",
+                annotation_label="zone_overlap",
+                confidence=0.94,
+            ),
+            build_observation_replay_frame(
+                id="replay-frame-incident",
+                label="Sustained blockage",
+                evidence_frame_id="frame-exit-sustained-blocked",
+                observed_state=ObservedState.BLOCKED,
+                dwell_seconds=30,
+                seconds=30,
+                image_ref="assets/demo/exit-blocked.svg",
+                annotation_label="zone_overlap",
+                confidence=0.94,
             ),
         ],
     )
 
 
-BLOCKED_EXIT_REPLAY = build_blocked_exit_replay()
+def build_observation_replay_frame(
+    *,
+    id: str,
+    label: str,
+    evidence_frame_id: str,
+    observed_state: ObservedState,
+    dwell_seconds: float,
+    seconds: int,
+    image_ref: str,
+    annotation_label: str,
+    confidence: float,
+) -> ObservationReplayFrame:
+    evidence_frame = EvidenceFrame(
+        id=evidence_frame_id,
+        source=EvidenceSource.REPLAY,
+        timestamp=datetime(2026, 5, 8, 12, 0, seconds, tzinfo=UTC),
+        image_ref=image_ref,
+        annotations=[
+            EvidenceAnnotation(label=annotation_label, confidence=confidence),
+        ],
+    )
+
+    return ObservationReplayFrame(
+        id=id,
+        label=label,
+        evidence_frame=evidence_frame,
+        observation=Observation(
+            zone_id=PRIMARY_DEMO_ZONE.id,
+            observed_state=observed_state,
+            dwell_duration_seconds=dwell_seconds,
+            evidence_frame_id=evidence_frame.id,
+            confidence=confidence,
+        ),
+    )
+
+
+BLOCKED_EXIT_OBSERVATION_REPLAY = build_blocked_exit_replay()

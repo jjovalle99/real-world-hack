@@ -147,40 +147,6 @@ class Observation(ContractModel):
     confidence: float | None = Field(default=None, ge=0, le=1)
 
 
-class ReplayFrame(ContractModel):
-    """Single replay frame paired with its critical-zone observation."""
-
-    id: str
-    label: str
-    evidence_frame: EvidenceFrame
-    observation: Observation
-
-    @model_validator(mode="after")
-    def validate_observation_evidence(self) -> Self:
-        if self.observation.evidence_frame_id != self.evidence_frame.id:
-            raise ValueError(
-                "observation evidence_frame_id must match evidence_frame id",
-            )
-
-        return self
-
-
-class DemoReplay(ContractModel):
-    """Controlled replay source for the primary blocked-exit demo."""
-
-    id: str
-    name: str
-    zone: CriticalZone
-    frames: list[ReplayFrame] = Field(min_length=2)
-
-    @model_validator(mode="after")
-    def validate_frame_zones(self) -> Self:
-        if any(frame.observation.zone_id != self.zone.id for frame in self.frames):
-            raise ValueError("frame observation zone_id must match replay zone id")
-
-        return self
-
-
 class IncidentReport(ContractModel):
     """Structured explanation generated for an opened incident."""
 
@@ -242,6 +208,96 @@ class SafetyIncident(ContractModel):
     alert_events: list[AlertEvent] = Field(default_factory=list)
     verification: ClearanceVerification | None = None
     audit_packet: AuditPacket | None = None
+
+
+class ObservationAssessment(ContractModel):
+    """Policy assessment for a critical-zone observation."""
+
+    incident_state: IncidentState
+    policy_reason: str
+    incident: SafetyIncident | None = None
+
+    @model_validator(mode="after")
+    def validate_incident_state(self) -> Self:
+        if self.incident is None:
+            if self.incident_state == IncidentState.INCIDENT_OPEN:
+                raise ValueError("incident_open assessments must include an incident")
+
+            return self
+
+        if self.incident.state != self.incident_state:
+            raise ValueError("incident state must match assessment incident_state")
+
+        return self
+
+
+class ObservationReplayFrame(ContractModel):
+    """Replay frame containing perception evidence and observation only."""
+
+    id: str
+    label: str
+    evidence_frame: EvidenceFrame
+    observation: Observation
+
+    @model_validator(mode="after")
+    def validate_observation_evidence(self) -> Self:
+        if self.observation.evidence_frame_id != self.evidence_frame.id:
+            raise ValueError(
+                "observation evidence_frame_id must match evidence_frame id",
+            )
+
+        return self
+
+
+class ObservationReplay(ContractModel):
+    """Controlled replay source before safety lifecycle assessment."""
+
+    id: str
+    name: str
+    zone: CriticalZone
+    frames: list[ObservationReplayFrame] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def validate_frame_zones(self) -> Self:
+        if any(frame.observation.zone_id != self.zone.id for frame in self.frames):
+            raise ValueError("frame observation zone_id must match replay zone id")
+
+        return self
+
+
+class ReplayFrame(ContractModel):
+    """Single replay frame paired with its critical-zone observation."""
+
+    id: str
+    label: str
+    evidence_frame: EvidenceFrame
+    observation: Observation
+    assessment: ObservationAssessment
+
+    @model_validator(mode="after")
+    def validate_observation_evidence(self) -> Self:
+        if self.observation.evidence_frame_id != self.evidence_frame.id:
+            raise ValueError(
+                "observation evidence_frame_id must match evidence_frame id",
+            )
+
+        return self
+
+
+class DemoReplay(ContractModel):
+    """Controlled replay source for the primary blocked-exit demo."""
+
+    id: str
+    name: str
+    zone: CriticalZone
+    frames: list[ReplayFrame] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def validate_frame_zones(self) -> Self:
+        if any(frame.observation.zone_id != self.zone.id for frame in self.frames):
+            raise ValueError("frame observation zone_id must match replay zone id")
+
+        return self
 
 
 class HealthResponse(ContractModel):
