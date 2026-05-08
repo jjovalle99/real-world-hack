@@ -96,6 +96,10 @@ def build_blocked_exit_incident(
         before_evidence_frame_id=evidence_frame.id,
         incident_report=IncidentReport(
             hazard="Blocked emergency exit",
+            severity=zone.policy.severity,
+            evidence_summary=(
+                f"{evidence_frame.id} shows {zone.name} blocked for {dwell_seconds}s."
+            ),
             rationale=(
                 f"{zone.name} has been blocked for {dwell_seconds}s, meeting "
                 f"the {zone.policy.dwell_threshold_seconds}s dwell threshold."

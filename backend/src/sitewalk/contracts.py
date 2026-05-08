@@ -197,6 +197,8 @@ class IncidentReport(ContractModel):
     """Structured explanation generated for an opened incident."""
 
     hazard: str
+    severity: Severity
+    evidence_summary: str
     rationale: str
     recommended_action: str
     alert_text_candidate: str
@@ -269,7 +271,21 @@ class SafetyIncident(ContractModel):
                 raise ValueError("verified clear incidents must have a clear verdict")
 
         if self.state != IncidentState.CLOSED:
+            if (
+                self.incident_report is not None
+                and self.incident_report.severity != self.severity
+            ):
+                raise ValueError(
+                    "incident report severity must match incident severity",
+                )
+
             return self
+
+        if (
+            self.incident_report is not None
+            and self.incident_report.severity != self.severity
+        ):
+            raise ValueError("incident report severity must match incident severity")
 
         if self.audit_packet is None or self.review_sample is None:
             raise ValueError("closed incidents must include audit and review evidence")

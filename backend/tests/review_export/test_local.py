@@ -38,6 +38,10 @@ def make_verified_clear_incident() -> SafetyIncident:
         before_evidence_frame_id="frame-exit-sustained-blocked",
         incident_report=IncidentReport(
             hazard="Blocked emergency exit",
+            severity=Severity.HIGH,
+            evidence_summary=(
+                "frame-exit-sustained-blocked shows Emergency Exit B-3 blocked."
+            ),
             rationale="Emergency Exit B-3 has been blocked for 30.0s.",
             recommended_action="Dispatch a floor supervisor to clear the obstruction.",
             alert_text_candidate="Safety notice: clear the obstruction at Emergency Exit B-3.",

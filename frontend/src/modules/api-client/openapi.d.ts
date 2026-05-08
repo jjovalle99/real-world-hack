@@ -270,6 +270,9 @@ export interface components {
     IncidentReport: {
       /** Hazard */
       hazard: string;
+      severity: components["schemas"]["Severity"];
+      /** Evidence Summary */
+      evidence_summary: string;
       /** Rationale */
       rationale: string;
       /** Recommended Action */

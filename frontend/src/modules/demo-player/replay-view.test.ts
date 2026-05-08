@@ -123,6 +123,9 @@ const replay = {
           before_evidence_frame_id: "frame-exit-sustained-blocked",
           incident_report: {
             hazard: "Blocked emergency exit",
+            severity: "high",
+            evidence_summary:
+              "frame-exit-sustained-blocked shows Emergency Exit B-3 blocked for 30.0s.",
             rationale:
               "Emergency Exit B-3 has been blocked for 30.0s, meeting the 30.0s dwell threshold.",
             recommended_action:
@@ -164,6 +167,9 @@ const replay = {
           before_evidence_frame_id: "frame-exit-sustained-blocked",
           incident_report: {
             hazard: "Blocked emergency exit",
+            severity: "high",
+            evidence_summary:
+              "frame-exit-sustained-blocked shows Emergency Exit B-3 blocked for 30.0s.",
             rationale:
               "Emergency Exit B-3 has been blocked for 30.0s, meeting the 30.0s dwell threshold.",
             recommended_action:

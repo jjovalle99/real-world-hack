@@ -503,6 +503,13 @@
             "type": "string",
             "title": "Hazard"
           },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "evidence_summary": {
+            "type": "string",
+            "title": "Evidence Summary"
+          },
           "rationale": {
             "type": "string",
             "title": "Rationale"
@@ -520,6 +527,8 @@
         "type": "object",
         "required": [
           "hazard",
+          "severity",
+          "evidence_summary",
           "rationale",
           "recommended_action",
           "alert_text_candidate"
