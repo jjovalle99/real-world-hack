@@ -4,7 +4,7 @@
 
 ## Active
 
-- [ ] **F-01** Project skeleton and shared product contracts — *gate:* Backend and frontend start successfully, share documented incident/observation concepts, and expose no provider SDKs in UI code
+- [ ] **F-02** Vertical slice: clear/blocked replay appears in operations view — *gate:* A replay source drives clear and blocked visual states in the projected UI with a visible emergency-exit zone
 
 ## In Progress
 
@@ -12,7 +12,6 @@ _None._
 
 ## Blocked
 
-- [ ] **F-02** Vertical slice: clear/blocked replay appears in operations view — *blocked by:* F-01
 - [ ] **F-03** Vertical slice: sustained blockage opens an incident — *blocked by:* F-02
 - [ ] **F-04** Vertical slice: supervisor approval broadcasts local alert — *blocked by:* F-03
 - [ ] **F-05** Vertical slice: after evidence verifies closure — *blocked by:* F-04
@@ -29,7 +28,7 @@ _None._
 
 ## Done
 
-_None._
+- [x] **F-01** Project skeleton and shared product contracts — *gate:* Backend and frontend start successfully, share documented incident/observation concepts, and expose no provider SDKs in UI code
 
 ## Conventions
 

@@ -1,0 +1,233 @@
+from datetime import datetime
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ContractModel(BaseModel):
+    """Base model for public product contracts."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ZoneType(StrEnum):
+    """Supported critical-zone categories."""
+
+    EMERGENCY_EXIT = "emergency_exit"
+    WALKWAY = "walkway"
+    FORKLIFT_LANE = "forklift_lane"
+
+
+class ObservedState(StrEnum):
+    """Observed state of a monitored critical zone."""
+
+    CLEAR = "clear"
+    BLOCKED = "blocked"
+    UNCERTAIN = "uncertain"
+    CAMERA_UNAVAILABLE = "camera_unavailable"
+
+
+class IncidentState(StrEnum):
+    """Policy-controlled safety incident lifecycle states."""
+
+    CLEAR = "clear"
+    DWELL = "dwell"
+    INCIDENT_OPEN = "incident_open"
+    ALERT_PENDING = "alert_pending"
+    ALERT_BROADCAST = "alert_broadcast"
+    CLEARING = "clearing"
+    VERIFIED_CLEAR = "verified_clear"
+    CLOSED = "closed"
+    UNCERTAIN = "uncertain"
+
+
+class Severity(StrEnum):
+    """Incident severity levels."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class AlertProvider(StrEnum):
+    """Voice output provider categories exposed to product code."""
+
+    LOCAL_AUDIO = "local_audio"
+    MISTRAL = "mistral"
+    ELEVENLABS = "elevenlabs"
+
+
+class EvidenceSource(StrEnum):
+    """Evidence frame source categories."""
+
+    CAMERA = "camera"
+    REPLAY = "replay"
+    UPLOADED_IMAGE = "uploaded_image"
+    GENERATED_TEST_FRAME = "generated_test_frame"
+
+
+class VerificationVerdict(StrEnum):
+    """Clearance verification verdicts."""
+
+    CLEAR = "clear"
+    STILL_BLOCKED = "still_blocked"
+    UNCERTAIN = "uncertain"
+
+
+class ExportStatus(StrEnum):
+    """Review/export availability states."""
+
+    LOCAL_ONLY = "local_only"
+    EXPORT_PENDING = "export_pending"
+    EXPORTED = "exported"
+    EXPORT_UNAVAILABLE = "export_unavailable"
+
+
+class ProviderBoundary(StrEnum):
+    """Backend-only integration boundaries."""
+
+    PERCEPTION = "perception"
+    INCIDENT_REPORTING = "incident_reporting"
+    VOICE = "voice"
+    VERIFICATION = "verification"
+    REVIEW_EXPORT = "review_export"
+
+
+class ZonePoint(ContractModel):
+    """Normalized image coordinate for a zone polygon."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+
+
+class CriticalZonePolicy(ContractModel):
+    """Policy controlling when observations become incidents."""
+
+    dwell_threshold_seconds: float = Field(gt=0)
+    severity: Severity
+    escalation_channel: str
+
+
+class CriticalZone(ContractModel):
+    """Site-defined physical area monitored for safety violations."""
+
+    id: str
+    name: str
+    zone_type: ZoneType
+    geometry: list[ZonePoint] = Field(min_length=3)
+    policy: CriticalZonePolicy
+
+
+class EvidenceAnnotation(ContractModel):
+    """Label attached to an evidence frame."""
+
+    label: str
+    confidence: float = Field(ge=0, le=1)
+
+
+class EvidenceFrame(ContractModel):
+    """Frame or image reference supporting an observation or incident."""
+
+    id: str
+    source: EvidenceSource
+    timestamp: datetime
+    image_ref: str
+    annotations: list[EvidenceAnnotation] = Field(default_factory=list)
+
+
+class Observation(ContractModel):
+    """Evidence-backed critical-zone observation."""
+
+    zone_id: str
+    observed_state: ObservedState
+    dwell_duration_seconds: float = Field(ge=0)
+    evidence_frame_id: str
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class IncidentReport(ContractModel):
+    """Structured explanation generated for an opened incident."""
+
+    hazard: str
+    rationale: str
+    recommended_action: str
+    alert_text_candidate: str
+
+
+class AlertEvent(ContractModel):
+    """Human-approved alert broadcast record."""
+
+    incident_id: str
+    approval_actor: str
+    alert_text: str
+    provider: AlertProvider
+    timestamp: str
+
+
+class ClearanceVerification(ContractModel):
+    """Before/after visual clearance verification record."""
+
+    verdict: VerificationVerdict
+    confidence: float = Field(ge=0, le=1)
+    rationale: str
+    after_evidence_frame_id: str
+
+
+class AuditPacket(ContractModel):
+    """Closed incident evidence package."""
+
+    incident_id: str
+    before_frame_id: str
+    after_frame_id: str
+    alert_transcript: str
+    verification_verdict: VerificationVerdict
+
+
+class ReviewSample(ContractModel):
+    """Review/eval sample produced from a closed incident."""
+
+    incident_id: str
+    before_frame_id: str
+    after_frame_id: str
+    labels: list[str]
+    human_decision: Literal["accepted", "corrected", "rejected", "pending"]
+    export_status: ExportStatus
+
+
+class SafetyIncident(ContractModel):
+    """Operational record for a critical-zone safety violation."""
+
+    id: str
+    zone_id: str
+    state: IncidentState
+    severity: Severity
+    before_evidence_frame_id: str
+    incident_report: IncidentReport | None = None
+    alert_events: list[AlertEvent] = Field(default_factory=list)
+    verification: ClearanceVerification | None = None
+    audit_packet: AuditPacket | None = None
+
+
+class HealthResponse(ContractModel):
+    """Backend readiness response."""
+
+    service: str
+    status: Literal["ready"]
+    version: str
+
+
+class ProductContract(ContractModel):
+    """Contract catalog shared with the frontend."""
+
+    primary_workflow: Literal["emergency_exit_obstruction"]
+    observation_states: list[ObservedState]
+    incident_states: list[IncidentState]
+    severity_levels: list[Severity]
+    zone_types: list[ZoneType]
+    provider_boundaries: list[ProviderBoundary]
+    reference_zone: CriticalZone
+    reference_evidence_frame: EvidenceFrame
+    reference_observation: Observation
+    reference_incident: SafetyIncident
