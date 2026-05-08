@@ -1,9 +1,26 @@
+from datetime import UTC, datetime
+
 import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient, Response
+from pydantic import ValidationError
 
 from sitewalk.api.main import app
-from sitewalk.contracts import EvidenceSource, HealthResponse, ProductContract
+from sitewalk.contracts import (
+    CriticalZone,
+    CriticalZonePolicy,
+    DemoReplay,
+    EvidenceFrame,
+    EvidenceSource,
+    HealthResponse,
+    Observation,
+    ObservedState,
+    ProductContract,
+    ReplayFrame,
+    Severity,
+    ZonePoint,
+    ZoneType,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -59,3 +76,92 @@ async def test_product_contract_exposes_incident_and_observation_concepts() -> N
         "verification",
         "review_export",
     ]
+
+
+async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
+    response = await get_response("/api/demo-replay")
+
+    assert response.status_code == 200
+    replay = DemoReplay.model_validate(response.json())
+    assert replay.id == "blocked-exit-b3"
+    assert replay.zone.name == "Emergency Exit B-3"
+    assert [frame.observation.observed_state for frame in replay.frames] == [
+        ObservedState.CLEAR,
+        ObservedState.BLOCKED,
+    ]
+    assert all(
+        frame.evidence_frame.source == EvidenceSource.REPLAY for frame in replay.frames
+    )
+    assert all(
+        frame.observation.evidence_frame_id == frame.evidence_frame.id
+        for frame in replay.frames
+    )
+    assert replay.frames[0].observation.dwell_duration_seconds == 0
+    assert replay.frames[1].observation.dwell_duration_seconds > 0
+    assert replay.frames[1].evidence_frame.annotations[0].label == "zone_overlap"
+
+
+def test_replay_frame_rejects_mismatched_observation_evidence() -> None:
+    evidence_frame = EvidenceFrame(
+        id="frame-one",
+        source=EvidenceSource.REPLAY,
+        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
+        image_ref="assets/demo/exit-clear.svg",
+    )
+
+    with pytest.raises(ValidationError):
+        ReplayFrame(
+            id="replay-frame-clear",
+            label="Clear exit",
+            evidence_frame=evidence_frame,
+            observation=Observation(
+                zone_id="zone-exit-b3",
+                observed_state=ObservedState.CLEAR,
+                dwell_duration_seconds=0,
+                evidence_frame_id="frame-two",
+                confidence=0.98,
+            ),
+        )
+
+
+def test_demo_replay_rejects_frame_from_another_zone() -> None:
+    evidence_frame = EvidenceFrame(
+        id="frame-one",
+        source=EvidenceSource.REPLAY,
+        timestamp=datetime(2026, 5, 8, 12, 0, 0, tzinfo=UTC),
+        image_ref="assets/demo/exit-clear.svg",
+    )
+    replay_frame = ReplayFrame(
+        id="replay-frame-clear",
+        label="Clear exit",
+        evidence_frame=evidence_frame,
+        observation=Observation(
+            zone_id="zone-other",
+            observed_state=ObservedState.CLEAR,
+            dwell_duration_seconds=0,
+            evidence_frame_id=evidence_frame.id,
+            confidence=0.98,
+        ),
+    )
+
+    with pytest.raises(ValidationError):
+        DemoReplay(
+            id="blocked-exit-b3",
+            name="Blocked exit replay",
+            zone=CriticalZone(
+                id="zone-exit-b3",
+                name="Emergency Exit B-3",
+                zone_type=ZoneType.EMERGENCY_EXIT,
+                geometry=[
+                    ZonePoint(x=0.14, y=0.18),
+                    ZonePoint(x=0.58, y=0.18),
+                    ZonePoint(x=0.58, y=0.82),
+                ],
+                policy=CriticalZonePolicy(
+                    dwell_threshold_seconds=30,
+                    severity=Severity.HIGH,
+                    escalation_channel="floor_supervisor",
+                ),
+            ),
+            frames=[replay_frame, replay_frame],
+        )

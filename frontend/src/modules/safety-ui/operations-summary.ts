@@ -1,4 +1,5 @@
 import type { ProductContract } from "../api-client/types";
+import { formatToken } from "./format-token";
 
 /** UI-ready summary derived from generated backend product contracts. */
 export type ContractSummary = {
@@ -28,13 +29,4 @@ export function createContractSummary(
     ),
     referenceZoneName: contract.reference_zone.name,
   };
-}
-
-function formatToken(value: string): string {
-  const phrase = value
-    .split("_")
-    .map((word) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`)
-    .join(" ");
-
-  return `${phrase.slice(0, 1)}${phrase.slice(1).toLowerCase()}`;
 }

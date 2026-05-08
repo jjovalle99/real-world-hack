@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/api/demo-replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Demo Replay
+     * @description Return the controlled replay for the primary operations view.
+     */
+    get: operations["get_demo_replay_api_demo_replay_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -121,6 +141,19 @@ export interface components {
       severity: components["schemas"]["Severity"];
       /** Escalation Channel */
       escalation_channel: string;
+    };
+    /**
+     * DemoReplay
+     * @description Controlled replay source for the primary blocked-exit demo.
+     */
+    DemoReplay: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      zone: components["schemas"]["CriticalZone"];
+      /** Frames */
+      frames: components["schemas"]["ReplayFrame"][];
     };
     /**
      * EvidenceAnnotation
@@ -262,6 +295,18 @@ export interface components {
       | "verification"
       | "review_export";
     /**
+     * ReplayFrame
+     * @description Single replay frame paired with its critical-zone observation.
+     */
+    ReplayFrame: {
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      evidence_frame: components["schemas"]["EvidenceFrame"];
+      observation: components["schemas"]["Observation"];
+    };
+    /**
      * SafetyIncident
      * @description Operational record for a critical-zone safety violation.
      */
@@ -317,6 +362,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  get_demo_replay_api_demo_replay_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DemoReplay"];
+        };
+      };
+    };
+  };
   get_health_health_get: {
     parameters: {
       query?: never;

@@ -1,8 +1,8 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class ContractModel(BaseModel):
@@ -145,6 +145,40 @@ class Observation(ContractModel):
     dwell_duration_seconds: float = Field(ge=0)
     evidence_frame_id: str
     confidence: float | None = Field(default=None, ge=0, le=1)
+
+
+class ReplayFrame(ContractModel):
+    """Single replay frame paired with its critical-zone observation."""
+
+    id: str
+    label: str
+    evidence_frame: EvidenceFrame
+    observation: Observation
+
+    @model_validator(mode="after")
+    def validate_observation_evidence(self) -> Self:
+        if self.observation.evidence_frame_id != self.evidence_frame.id:
+            raise ValueError(
+                "observation evidence_frame_id must match evidence_frame id",
+            )
+
+        return self
+
+
+class DemoReplay(ContractModel):
+    """Controlled replay source for the primary blocked-exit demo."""
+
+    id: str
+    name: str
+    zone: CriticalZone
+    frames: list[ReplayFrame] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def validate_frame_zones(self) -> Self:
+        if any(frame.observation.zone_id != self.zone.id for frame in self.frames):
+            raise ValueError("frame observation zone_id must match replay zone id")
+
+        return self
 
 
 class IncidentReport(ContractModel):

@@ -16,6 +16,28 @@
     }
   ],
   "paths": {
+    "/api/demo-replay": {
+      "get": {
+        "tags": [
+          "demo replay"
+        ],
+        "summary": "Get Demo Replay",
+        "description": "Return the controlled replay for the primary operations view.",
+        "operationId": "get_demo_replay_api_demo_replay_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoReplay"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -233,6 +255,39 @@
         ],
         "title": "CriticalZonePolicy",
         "description": "Policy controlling when observations become incidents."
+      },
+      "DemoReplay": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/CriticalZone"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayFrame"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Frames"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "zone",
+          "frames"
+        ],
+        "title": "DemoReplay",
+        "description": "Controlled replay source for the primary blocked-exit demo."
       },
       "EvidenceAnnotation": {
         "properties": {
@@ -513,6 +568,34 @@
         ],
         "title": "ProviderBoundary",
         "description": "Backend-only integration boundaries."
+      },
+      "ReplayFrame": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "evidence_frame": {
+            "$ref": "#/components/schemas/EvidenceFrame"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/Observation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "evidence_frame",
+          "observation"
+        ],
+        "title": "ReplayFrame",
+        "description": "Single replay frame paired with its critical-zone observation."
       },
       "SafetyIncident": {
         "properties": {

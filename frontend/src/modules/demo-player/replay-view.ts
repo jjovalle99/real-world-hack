@@ -1,0 +1,119 @@
+import type { DemoReplay, ObservedState } from "../api-client/types";
+import { formatToken } from "../safety-ui/format-token";
+
+/** Replay frame data prepared for the operations view. */
+export type ReplayFrameView = {
+  confidenceLabel: string;
+  dwellLabel: string;
+  id: string;
+  imageRef: string;
+  label: string;
+  observedState: ObservedState;
+  observationLabel: string;
+  timestamp: string;
+};
+
+/** CSS-ready bounding box for a normalized critical-zone polygon. */
+export type ZoneBox = {
+  height: string;
+  left: string;
+  top: string;
+  width: string;
+};
+
+/** UI-ready replay state for the active operations view frame. */
+export type ReplayViewModel = {
+  framesById: ReadonlyMap<string, ReplayFrameView>;
+  frameOptions: ReplayFrameView[];
+  replayName: string;
+  zoneBox: ZoneBox;
+  zoneName: string;
+};
+
+/** Convert a backend demo replay into operations view data. */
+export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
+  const frameOptions = replay.frames.map((frame) => ({
+    confidenceLabel: formatConfidence(frame.observation.confidence),
+    dwellLabel: `${frame.observation.dwell_duration_seconds}s dwell`,
+    id: frame.id,
+    imageRef: frame.evidence_frame.image_ref,
+    label: frame.label,
+    observedState: frame.observation.observed_state,
+    observationLabel: formatToken(frame.observation.observed_state),
+    timestamp: frame.evidence_frame.timestamp,
+  }));
+  const firstFrame = frameOptions[0];
+
+  if (firstFrame === undefined) {
+    throw new Error("Demo replay has no frames");
+  }
+
+  return {
+    framesById: new Map(frameOptions.map((frame) => [frame.id, frame])),
+    frameOptions,
+    replayName: replay.name,
+    zoneBox: createZoneBox(replay),
+    zoneName: replay.zone.name,
+  };
+}
+
+/** Select the requested replay frame, falling back to the first replay frame. */
+export function selectReplayFrame(
+  replayView: ReplayViewModel,
+  activeFrameId: string,
+): ReplayFrameView {
+  const firstFrame = replayView.frameOptions[0];
+
+  if (firstFrame === undefined) {
+    throw new Error("Demo replay has no frames");
+  }
+
+  return replayView.framesById.get(activeFrameId) ?? firstFrame;
+}
+
+/** Build accessible image text for a selected replay frame. */
+export function createReplayImageAlt(
+  replayView: ReplayViewModel,
+  activeFrame: ReplayFrameView,
+): string {
+  return `${activeFrame.label} replay frame for ${replayView.zoneName}`;
+}
+
+function createZoneBox(replay: DemoReplay): ZoneBox {
+  const firstPoint = replay.zone.geometry[0];
+
+  if (firstPoint === undefined) {
+    throw new Error("Demo replay zone has no geometry");
+  }
+
+  let left = firstPoint.x;
+  let right = firstPoint.x;
+  let top = firstPoint.y;
+  let bottom = firstPoint.y;
+
+  for (const point of replay.zone.geometry.slice(1)) {
+    left = Math.min(left, point.x);
+    right = Math.max(right, point.x);
+    top = Math.min(top, point.y);
+    bottom = Math.max(bottom, point.y);
+  }
+
+  return {
+    height: formatPercent(bottom - top),
+    left: formatPercent(left),
+    top: formatPercent(top),
+    width: formatPercent(right - left),
+  };
+}
+
+function formatPercent(value: number): string {
+  return `${Number((value * 100).toFixed(2))}%`;
+}
+
+function formatConfidence(confidence: number | null | undefined): string {
+  if (typeof confidence !== "number") {
+    return "Confidence unavailable";
+  }
+
+  return `${Math.round(confidence * 100)}% confidence`;
+}

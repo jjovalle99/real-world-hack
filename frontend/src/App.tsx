@@ -1,16 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { apiClient, getApiBaseUrl } from "./modules/api-client/client";
-import type { ProductContract } from "./modules/api-client/types";
+import type {
+  DemoReplay,
+  ObservedState,
+  ProductContract,
+} from "./modules/api-client/types";
+import { resolveReplayImageUrl } from "./modules/demo-player/replay-assets";
+import {
+  createReplayImageAlt,
+  createReplayViewModel,
+  type ReplayFrameView,
+  type ReplayViewModel,
+  selectReplayFrame,
+} from "./modules/demo-player/replay-view";
 import {
   type ContractSummary,
   createContractSummary,
 } from "./modules/safety-ui/operations-summary";
 
-type ContractLoadState =
+type OperationsLoadState =
   | { status: "loading" }
   | {
       contract: ProductContract;
+      replay: DemoReplay;
       status: "ready";
     }
   | {
@@ -18,47 +31,85 @@ type ContractLoadState =
       status: "error";
     };
 
-const initialState: ContractLoadState = { status: "loading" };
+const initialState: OperationsLoadState = { status: "loading" };
 
 /** SiteWalk Sentinel operations application shell. */
 function App() {
-  const [loadState, setLoadState] = useState<ContractLoadState>(initialState);
+  const [loadState, setLoadState] = useState<OperationsLoadState>(initialState);
+  const [activeFrameId, setActiveFrameId] = useState("");
+  const replay = loadState.status === "ready" ? loadState.replay : null;
   const contractSummary =
     loadState.status === "ready"
       ? createContractSummary(loadState.contract)
       : null;
+  const replayView = useMemo(
+    () => (replay === null ? null : createReplayViewModel(replay)),
+    [replay],
+  );
+  const activeReplayFrame =
+    replayView === null ? null : selectReplayFrame(replayView, activeFrameId);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadProductContract(signal: AbortSignal) {
+    async function loadOperationsData(requestController: AbortController) {
+      const signal = requestController.signal;
+
       try {
-        const { data, error, response } = await apiClient.GET(
-          "/api/product-contract",
-          { signal },
-        );
+        const [contractResult, replayResult] = await Promise.all([
+          apiClient.GET("/api/product-contract", { signal }),
+          apiClient.GET("/api/demo-replay", { signal }),
+        ]);
 
         if (signal.aborted) {
           return;
         }
 
-        if (data === undefined) {
+        if (contractResult.data === undefined) {
           setLoadState({
-            message: describeContractLoadFailure(response.status, error),
+            message: describeApiLoadFailure(
+              "Backend contract",
+              contractResult.response.status,
+              contractResult.error,
+            ),
+            status: "error",
+          });
+          return;
+        }
+
+        if (replayResult.data === undefined) {
+          setLoadState({
+            message: describeApiLoadFailure(
+              "Demo replay",
+              replayResult.response.status,
+              replayResult.error,
+            ),
+            status: "error",
+          });
+          return;
+        }
+
+        const firstFrame = replayResult.data.frames[0];
+        if (firstFrame === undefined) {
+          setLoadState({
+            message: "Demo replay has no frames",
             status: "error",
           });
           return;
         }
 
         setLoadState({
-          contract: data,
+          contract: contractResult.data,
+          replay: replayResult.data,
           status: "ready",
         });
+        setActiveFrameId(firstFrame.id);
       } catch (error: unknown) {
         if (signal.aborted || isAbortError(error)) {
           return;
         }
 
+        requestController.abort();
         setLoadState({
           message: describeThrownContractError(error),
           status: "error",
@@ -66,7 +117,7 @@ function App() {
       }
     }
 
-    void loadProductContract(controller.signal);
+    void loadOperationsData(controller);
 
     return () => {
       controller.abort();
@@ -80,27 +131,29 @@ function App() {
           <p className="eyebrow">SiteWalk Sentinel</p>
           <h1>{contractSummary?.referenceZoneName ?? "Critical zone"}</h1>
         </div>
-        <div className="status-pill">Backend contract: {loadState.status}</div>
+        <div className="status-pill">Operations data: {loadState.status}</div>
       </header>
 
       <section className="workspace" aria-label="Safety operations workspace">
-        <div
-          className="video-stage"
-          role="img"
-          aria-label="Emergency exit camera view"
-        >
-          <div className="camera-frame">
-            <div className="zone-outline">
-              <span>Critical zone</span>
+        <div className="video-stage">
+          {loadState.status === "ready" &&
+          replayView !== null &&
+          activeReplayFrame !== null ? (
+            <ReplayStage
+              activeFrameId={activeFrameId}
+              activeFrame={activeReplayFrame}
+              onFrameSelect={setActiveFrameId}
+              replayView={replayView}
+            />
+          ) : (
+            <div
+              className="camera-frame camera-frame--empty"
+              role="img"
+              aria-label="Emergency exit camera view loading"
+            >
+              <div className="timestamp">Awaiting replay</div>
             </div>
-            <div className="obstruction-marker">
-              {contractSummary?.referenceObservationState ?? "Monitoring"}
-            </div>
-            <div className="timestamp">
-              {contractSummary?.referenceEvidenceTimestamp ??
-                "Awaiting contract"}
-            </div>
-          </div>
+          )}
         </div>
 
         <aside className="incident-rail" aria-label="Incident state">
@@ -127,14 +180,18 @@ function App() {
   );
 }
 
-function describeContractLoadFailure(status: number, error: unknown): string {
+function describeApiLoadFailure(
+  resourceName: string,
+  status: number,
+  error: unknown,
+): string {
   const detail = describeUnknownError(error);
 
   if (detail.length === 0) {
-    return `Backend contract unavailable (${status})`;
+    return `${resourceName} unavailable (${status})`;
   }
 
-  return `Backend contract unavailable (${status}): ${detail}`;
+  return `${resourceName} unavailable (${status}): ${detail}`;
 }
 
 function describeThrownContractError(error: unknown): string {
@@ -161,6 +218,99 @@ function describeUnknownError(error: unknown): string {
 
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
+}
+
+function ReplayStage({
+  activeFrameId,
+  activeFrame,
+  onFrameSelect,
+  replayView,
+}: {
+  activeFrameId: string;
+  activeFrame: ReplayFrameView;
+  onFrameSelect: (frameId: string) => void;
+  replayView: ReplayViewModel;
+}) {
+  return (
+    <section aria-label={replayView.replayName} className="replay-stage">
+      <div
+        className={`camera-frame ${getCameraFrameClass(activeFrame.observedState)}`}
+      >
+        <img
+          alt={createReplayImageAlt(replayView, activeFrame)}
+          className="replay-image"
+          src={resolveReplayImageUrl(activeFrame.imageRef)}
+        />
+        <div className="zone-outline" style={replayView.zoneBox}>
+          <span>{replayView.zoneName}</span>
+        </div>
+        <ObservationMarker observedState={activeFrame.observedState} />
+        <div className="timestamp">{activeFrame.timestamp}</div>
+      </div>
+
+      <fieldset className="replay-controls">
+        <legend className="visually-hidden">Replay frames</legend>
+        {replayView.frameOptions.map((frame) => (
+          <button
+            aria-pressed={frame.id === activeFrameId}
+            className="replay-control"
+            key={frame.id}
+            onClick={() => onFrameSelect(frame.id)}
+            type="button"
+          >
+            <span>
+              {frame.label}
+              <small>{frame.dwellLabel}</small>
+            </span>
+            <strong>
+              {frame.observationLabel}
+              <small>{frame.confidenceLabel}</small>
+            </strong>
+          </button>
+        ))}
+      </fieldset>
+    </section>
+  );
+}
+
+function getCameraFrameClass(observedState: ObservedState): string {
+  switch (observedState) {
+    case "clear":
+      return "camera-frame--clear";
+    case "blocked":
+      return "camera-frame--blocked";
+    case "uncertain":
+      return "camera-frame--uncertain";
+    case "camera_unavailable":
+      return "camera-frame--unavailable";
+  }
+}
+
+function ObservationMarker({
+  observedState,
+}: {
+  observedState: ObservedState;
+}) {
+  switch (observedState) {
+    case "clear":
+      return <div className="frame-marker frame-marker--clear">Clear path</div>;
+    case "blocked":
+      return (
+        <div className="frame-marker frame-marker--blocked">Zone overlap</div>
+      );
+    case "uncertain":
+      return (
+        <div className="frame-marker frame-marker--uncertain">
+          Review needed
+        </div>
+      );
+    case "camera_unavailable":
+      return (
+        <div className="frame-marker frame-marker--unavailable">
+          Feed unavailable
+        </div>
+      );
+  }
 }
 
 function ContractPanel({
