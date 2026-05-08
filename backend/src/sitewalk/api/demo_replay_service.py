@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from sitewalk.contracts import (
     DemoReplay,
+    EvidenceFrame,
     IncidentState,
     ObservationAssessment,
     ObservationReplay,
@@ -9,6 +10,7 @@ from sitewalk.contracts import (
     ReplayFrame,
     SafetyIncident,
 )
+from sitewalk.review_export import attach_local_evidence_package
 from sitewalk.safety import assess_observation
 from sitewalk.verification import verify_clearance
 from sitewalk.voice import broadcast_local_audio_alert
@@ -18,6 +20,10 @@ def assess_demo_replay(replay: ObservationReplay) -> DemoReplay:
     """Apply safety lifecycle policy to a perception replay."""
     assessed_frames, after_frames = build_incident_replay_frames(replay)
     alert_frame = build_approved_alert_frame(assessed_frames)
+    before_evidence_frame = get_before_evidence_frame(
+        frames=assessed_frames,
+        incident=alert_frame.assessment.incident,
+    )
 
     return DemoReplay(
         id=replay.id,
@@ -26,7 +32,11 @@ def assess_demo_replay(replay: ObservationReplay) -> DemoReplay:
         frames=[
             *assessed_frames,
             alert_frame,
-            *build_verification_frames(alert_frame, after_frames),
+            *build_verification_frames(
+                alert_frame=alert_frame,
+                before_evidence_frame=before_evidence_frame,
+                after_frames=after_frames,
+            ),
         ],
     )
 
@@ -101,7 +111,9 @@ def build_approved_alert_frame(assessed_frames: list[ReplayFrame]) -> ReplayFram
 
 
 def build_verification_frames(
+    *,
     alert_frame: ReplayFrame,
+    before_evidence_frame: EvidenceFrame,
     after_frames: list[ObservationReplayFrame],
 ) -> list[ReplayFrame]:
     current_incident = alert_frame.assessment.incident
@@ -116,6 +128,7 @@ def build_verification_frames(
 
         replay_frame = build_verification_frame(
             incident=current_incident,
+            before_evidence_frame=before_evidence_frame,
             source_frame=source_frame,
         )
 
@@ -129,9 +142,25 @@ def build_verification_frames(
     return verification_frames
 
 
+def get_before_evidence_frame(
+    *,
+    frames: list[ReplayFrame],
+    incident: SafetyIncident | None,
+) -> EvidenceFrame:
+    if incident is None:
+        raise ValueError("before evidence lookup requires an incident")
+
+    for frame in frames:
+        if frame.evidence_frame.id == incident.before_evidence_frame_id:
+            return frame.evidence_frame
+
+    raise ValueError("incident before evidence frame not found in replay")
+
+
 def build_verification_frame(
     *,
     incident: SafetyIncident,
+    before_evidence_frame: EvidenceFrame,
     source_frame: ObservationReplayFrame,
 ) -> ReplayFrame:
     verified_incident = verify_clearance(
@@ -139,6 +168,13 @@ def build_verification_frame(
         after_evidence_frame=source_frame.evidence_frame,
         after_observation=source_frame.observation,
     )
+    if verified_incident.state == IncidentState.VERIFIED_CLEAR:
+        verified_incident = attach_local_evidence_package(
+            incident=verified_incident,
+            before_evidence_frame=before_evidence_frame,
+            after_evidence_frame=source_frame.evidence_frame,
+        )
+
     verification = verified_incident.verification
 
     if verification is None:
@@ -179,4 +215,5 @@ def approve_incident_alert(
         alert_events=[*incident.alert_events, alert_event],
         verification=incident.verification,
         audit_packet=incident.audit_packet,
+        review_sample=incident.review_sample,
     )

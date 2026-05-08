@@ -8,8 +8,9 @@
 - [ ] **F-09** OpenAI/Foundry structured incident-report adapter — *gate:* OpenAI/Foundry adapter can enrich an opened incident with structured hazard, severity, evidence, and recommended action fields
 - [ ] **F-10** Mistral Voxtral voice adapter — *gate:* Mistral adapter conforms to the same voice output contract as the local/prebuilt audio provider
 - [ ] **F-13** ElevenLabs voice scaffold and provider status — *gate:* Missing ElevenLabs credentials do not break alerting; provider status truthfully shows local/Mistral/ElevenLabs availability
-- [ ] **F-06** Vertical slice: audit packet and local review sample — *gate:* Closed incident displays before/after evidence, timestamps, reviewer decision, transcript, verification verdict, and a review/eval sample
 - [ ] **F-08** Gemini Robotics-ER clearance verifier adapter — *gate:* Gemini adapter can return blocked/clear/uncertain verdicts through the same verification port used by the simple verifier
+- [ ] **F-07** Demo timing and fallback controls — *gate:* Demo mode can shorten dwell/clear timers without changing the visible state machine or requiring external providers
+- [ ] **F-12** Encord export scaffold and local fallback status — *gate:* Missing Encord credentials leave the local review queue intact and visibly mark export unavailable; real credentials can be added behind the same port
 
 ## In Progress
 
@@ -17,8 +18,6 @@ _None._
 
 ## Blocked
 
-- [ ] **F-07** Demo timing and fallback controls — *blocked by:* F-06
-- [ ] **F-12** Encord export scaffold and local fallback status — *blocked by:* F-06
 - [ ] **F-14** Cross-provider integration selection — *blocked by:* F-08, F-09, F-10, F-12, F-13
 - [ ] **F-15** Full closed-loop demo rehearsal package — *blocked by:* F-07, F-14
 
@@ -29,6 +28,7 @@ _None._
 - [x] **F-03** Vertical slice: sustained blockage opens an incident — *gate:* A transient obstruction stays warning/dwell; a sustained obstruction opens an incident visible in the UI rail
 - [x] **F-04** Vertical slice: supervisor approval broadcasts local alert — *gate:* Approving an incident records an alert transcript and plays or references a local/prebuilt audio alert
 - [x] **F-05** Vertical slice: after evidence verifies closure — *gate:* The incident remains open after alert and closes only when after evidence shows the zone clear
+- [x] **F-06** Vertical slice: audit packet and local review sample — *gate:* Closed incident displays before/after evidence, timestamps, reviewer decision, transcript, verification verdict, and a review/eval sample
 
 ## Conventions
 

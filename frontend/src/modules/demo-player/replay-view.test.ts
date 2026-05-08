@@ -196,6 +196,8 @@ type ReplayFixtureIncident = NonNullable<
   ReplayFixtureFrame["assessment"]["incident"]
 >;
 type IncidentState = ReplayFixtureFrame["assessment"]["incident_state"];
+type AuditPacket = NonNullable<ReplayFixtureIncident["audit_packet"]>;
+type ReviewSample = NonNullable<ReplayFixtureIncident["review_sample"]>;
 type VerificationVerdict = NonNullable<
   ReplayFixtureIncident["verification"]
 >["verdict"];
@@ -295,6 +297,28 @@ describe("createReplayViewModel", () => {
       verdictLabel: "Clear",
     });
   });
+
+  test("exposes audit packet and local review sample for the closed frame", () => {
+    const replayView = createReplayViewModel(createReplayWithVerification());
+    const verifiedClearFrame = selectReplayFrame(
+      replayView,
+      "replay-frame-verified-clear",
+    );
+
+    expect(verifiedClearFrame.auditPacket).toEqual({
+      afterFrameId: "frame-exit-after-clear",
+      afterTimestamp: "2026-05-08T12:00:45+00:00",
+      alertTranscript:
+        "Safety notice: clear the obstruction at Emergency Exit B-3.",
+      beforeFrameId: "frame-exit-sustained-blocked",
+      beforeTimestamp: "2026-05-08T12:00:30+00:00",
+    });
+    expect(verifiedClearFrame.reviewSample).toEqual({
+      exportStatusLabel: "Local only",
+      humanDecisionLabel: "Pending",
+      labels: ["Blocked emergency exit", "Verified clear"],
+    });
+  });
 });
 
 function createReplayWithVerification(): DemoReplay {
@@ -344,6 +368,7 @@ function createReplayWithVerification(): DemoReplay {
         seconds: 45,
         state: "closed",
         verdict: "clear",
+        withEvidencePackage: true,
       }),
     ],
   };
@@ -363,6 +388,7 @@ function createVerificationFrame({
   seconds,
   state,
   verdict,
+  withEvidencePackage = false,
 }: {
   alertIncident: ReplayFixtureIncident;
   annotationLabel: string;
@@ -377,7 +403,31 @@ function createVerificationFrame({
   seconds: number;
   state: IncidentState;
   verdict: VerificationVerdict;
+  withEvidencePackage?: boolean;
 }): ReplayFixtureFrame {
+  const auditPacket: AuditPacket | null = withEvidencePackage
+    ? {
+        incident_id: alertIncident.id,
+        before_frame_id: alertIncident.before_evidence_frame_id,
+        after_frame_id: evidenceFrameId,
+        before_timestamp: "2026-05-08T12:00:30+00:00",
+        after_timestamp: `2026-05-08T12:00:${seconds}+00:00`,
+        alert_transcript:
+          "Safety notice: clear the obstruction at Emergency Exit B-3.",
+        verification_verdict: verdict,
+      }
+    : (alertIncident.audit_packet ?? null);
+  const reviewSample: ReviewSample | null = withEvidencePackage
+    ? {
+        incident_id: alertIncident.id,
+        before_frame_id: alertIncident.before_evidence_frame_id,
+        after_frame_id: evidenceFrameId,
+        labels: ["blocked_emergency_exit", "verified_clear"],
+        human_decision: "pending",
+        export_status: "local_only",
+      }
+    : (alertIncident.review_sample ?? null);
+
   return {
     id,
     label,
@@ -407,6 +457,8 @@ function createVerificationFrame({
           rationale,
           after_evidence_frame_id: evidenceFrameId,
         },
+        audit_packet: auditPacket,
+        review_sample: reviewSample,
       },
     },
   };

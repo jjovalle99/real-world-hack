@@ -8,11 +8,14 @@ from pydantic import ValidationError
 from sitewalk.api.main import app
 from sitewalk.api.demo_replay_service import assess_demo_replay
 from sitewalk.contracts import (
+    AuditPacket,
+    ClearanceVerification,
     CriticalZone,
     CriticalZonePolicy,
     DemoReplay,
     EvidenceFrame,
     EvidenceSource,
+    ExportStatus,
     HealthResponse,
     IncidentState,
     Observation,
@@ -21,6 +24,8 @@ from sitewalk.contracts import (
     ObservedState,
     ProductContract,
     ReplayFrame,
+    ReviewSample,
+    ReviewDecision,
     SafetyIncident,
     Severity,
     VerificationVerdict,
@@ -139,6 +144,33 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
     assert replay.frames[5].assessment.incident.verification is not None
     assert replay.frames[5].assessment.incident.verification.verdict == (
         VerificationVerdict.CLEAR
+    )
+    assert replay.frames[5].assessment.incident.audit_packet is not None
+    assert replay.frames[5].assessment.incident.audit_packet.before_frame_id == (
+        "frame-exit-sustained-blocked"
+    )
+    assert replay.frames[5].assessment.incident.audit_packet.after_frame_id == (
+        "frame-exit-after-clear"
+    )
+    assert replay.frames[5].assessment.incident.audit_packet.before_timestamp == (
+        datetime(2026, 5, 8, 12, 0, 30, tzinfo=UTC)
+    )
+    assert replay.frames[5].assessment.incident.audit_packet.after_timestamp == (
+        datetime(2026, 5, 8, 12, 0, 45, tzinfo=UTC)
+    )
+    assert replay.frames[5].assessment.incident.audit_packet.alert_transcript == (
+        "Safety notice: clear the obstruction at Emergency Exit B-3."
+    )
+    assert replay.frames[5].assessment.incident.audit_packet.verification_verdict == (
+        VerificationVerdict.CLEAR
+    )
+    assert replay.frames[5].assessment.incident.review_sample is not None
+    assert (
+        replay.frames[5].assessment.incident.review_sample.human_decision
+        == ReviewDecision.PENDING
+    )
+    assert replay.frames[5].assessment.incident.review_sample.export_status == (
+        "local_only"
     )
 
 
@@ -279,6 +311,74 @@ def test_observation_assessment_requires_verification_for_clearance_states(
                 state=incident_state,
                 severity=Severity.HIGH,
                 before_evidence_frame_id="frame-one",
+            ),
+        )
+
+
+def test_safety_incident_rejects_closed_without_audit_or_review() -> None:
+    with pytest.raises(ValidationError):
+        SafetyIncident(
+            id="incident-one",
+            zone_id="zone-exit-b3",
+            state=IncidentState.CLOSED,
+            severity=Severity.HIGH,
+            before_evidence_frame_id="frame-before",
+            verification=ClearanceVerification(
+                verdict=VerificationVerdict.CLEAR,
+                confidence=0.97,
+                rationale="After evidence shows the critical zone is clear.",
+                after_evidence_frame_id="frame-after",
+            ),
+        )
+
+
+def test_safety_incident_rejects_closed_with_mismatched_evidence_package() -> None:
+    with pytest.raises(ValidationError):
+        SafetyIncident(
+            id="incident-one",
+            zone_id="zone-exit-b3",
+            state=IncidentState.CLOSED,
+            severity=Severity.HIGH,
+            before_evidence_frame_id="frame-before",
+            verification=ClearanceVerification(
+                verdict=VerificationVerdict.CLEAR,
+                confidence=0.97,
+                rationale="After evidence shows the critical zone is clear.",
+                after_evidence_frame_id="frame-after",
+            ),
+            audit_packet=AuditPacket(
+                incident_id="incident-one",
+                before_frame_id="frame-before",
+                after_frame_id="frame-other",
+                before_timestamp=datetime(2026, 5, 8, 12, 0, 30, tzinfo=UTC),
+                after_timestamp=datetime(2026, 5, 8, 12, 0, 45, tzinfo=UTC),
+                alert_transcript="Safety notice: clear the obstruction.",
+                verification_verdict=VerificationVerdict.CLEAR,
+            ),
+            review_sample=ReviewSample(
+                incident_id="incident-one",
+                before_frame_id="frame-before",
+                after_frame_id="frame-after",
+                labels=["blocked_emergency_exit", "verified_clear"],
+                human_decision=ReviewDecision.PENDING,
+                export_status=ExportStatus.LOCAL_ONLY,
+            ),
+        )
+
+
+def test_safety_incident_rejects_verified_clear_with_blocked_verdict() -> None:
+    with pytest.raises(ValidationError):
+        SafetyIncident(
+            id="incident-one",
+            zone_id="zone-exit-b3",
+            state=IncidentState.VERIFIED_CLEAR,
+            severity=Severity.HIGH,
+            before_evidence_frame_id="frame-before",
+            verification=ClearanceVerification(
+                verdict=VerificationVerdict.STILL_BLOCKED,
+                confidence=0.97,
+                rationale="After evidence still shows an obstruction.",
+                after_evidence_frame_id="frame-after",
             ),
         )
 

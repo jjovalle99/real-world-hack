@@ -92,7 +92,7 @@ def test_blocked_after_evidence_keeps_incident_open() -> None:
     assert verified_incident.verification.after_evidence_frame_id == after_frame.id
 
 
-def test_clear_after_evidence_closes_incident() -> None:
+def test_clear_after_evidence_marks_incident_verified_clear() -> None:
     _, incident = make_alert_broadcast_incident()
     after_frame = make_evidence_frame(
         frame_id="frame-exit-after-clear",
@@ -110,14 +110,14 @@ def test_clear_after_evidence_closes_incident() -> None:
         ),
     )
 
-    assert verified_incident.state == IncidentState.CLOSED
+    assert verified_incident.state == IncidentState.VERIFIED_CLEAR
     assert verified_incident.verification is not None
     assert verified_incident.verification.verdict == VerificationVerdict.CLEAR
     assert verified_incident.verification.after_evidence_frame_id == after_frame.id
     assert verified_incident.alert_events == incident.alert_events
 
 
-def test_clear_after_still_blocked_evidence_closes_incident() -> None:
+def test_clear_after_still_blocked_evidence_marks_incident_verified_clear() -> None:
     _, incident = make_alert_broadcast_incident()
     still_blocked_frame = make_evidence_frame(
         frame_id="frame-exit-still-blocked",
@@ -149,7 +149,7 @@ def test_clear_after_still_blocked_evidence_closes_incident() -> None:
         ),
     )
 
-    assert verified_incident.state == IncidentState.CLOSED
+    assert verified_incident.state == IncidentState.VERIFIED_CLEAR
     assert verified_incident.verification is not None
     assert verified_incident.verification.verdict == VerificationVerdict.CLEAR
     assert verified_incident.verification.after_evidence_frame_id == clear_frame.id

@@ -33,7 +33,7 @@ def verify_clearance(
         case ObservedState.CLEAR:
             return build_verified_incident(
                 incident=incident,
-                state=IncidentState.CLOSED,
+                state=IncidentState.VERIFIED_CLEAR,
                 verification=ClearanceVerification(
                     verdict=VerificationVerdict.CLEAR,
                     confidence=after_observation.confidence or 0,
@@ -84,4 +84,5 @@ def build_verified_incident(
         alert_events=incident.alert_events,
         verification=verification,
         audit_packet=incident.audit_packet,
+        review_sample=incident.review_sample,
     )

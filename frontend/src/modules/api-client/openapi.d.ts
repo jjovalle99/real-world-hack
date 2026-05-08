@@ -102,6 +102,16 @@ export interface components {
       before_frame_id: string;
       /** After Frame Id */
       after_frame_id: string;
+      /**
+       * Before Timestamp
+       * Format: date-time
+       */
+      before_timestamp: string;
+      /**
+       * After Timestamp
+       * Format: date-time
+       */
+      after_timestamp: string;
       /** Alert Transcript */
       alert_transcript: string;
       verification_verdict: components["schemas"]["VerificationVerdict"];
@@ -195,6 +205,16 @@ export interface components {
       | "replay"
       | "uploaded_image"
       | "generated_test_frame";
+    /**
+     * ExportStatus
+     * @description Review/export availability states.
+     * @enum {string}
+     */
+    ExportStatus:
+      | "local_only"
+      | "export_pending"
+      | "exported"
+      | "export_unavailable";
     /**
      * HealthResponse
      * @description Backend readiness response.
@@ -320,6 +340,28 @@ export interface components {
       assessment: components["schemas"]["ObservationAssessment"];
     };
     /**
+     * ReviewDecision
+     * @description Human review decisions for evidence samples.
+     * @enum {string}
+     */
+    ReviewDecision: "accepted" | "corrected" | "rejected" | "pending";
+    /**
+     * ReviewSample
+     * @description Review/eval sample produced from a closed incident.
+     */
+    ReviewSample: {
+      /** Incident Id */
+      incident_id: string;
+      /** Before Frame Id */
+      before_frame_id: string;
+      /** After Frame Id */
+      after_frame_id: string;
+      /** Labels */
+      labels: string[];
+      human_decision: components["schemas"]["ReviewDecision"];
+      export_status: components["schemas"]["ExportStatus"];
+    };
+    /**
      * SafetyIncident
      * @description Operational record for a critical-zone safety violation.
      */
@@ -337,6 +379,7 @@ export interface components {
       alert_events?: components["schemas"]["AlertEvent"][];
       verification?: components["schemas"]["ClearanceVerification"] | null;
       audit_packet?: components["schemas"]["AuditPacket"] | null;
+      review_sample?: components["schemas"]["ReviewSample"] | null;
     };
     /**
      * Severity

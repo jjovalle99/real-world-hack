@@ -154,6 +154,16 @@
             "type": "string",
             "title": "After Frame Id"
           },
+          "before_timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Before Timestamp"
+          },
+          "after_timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "After Timestamp"
+          },
           "alert_transcript": {
             "type": "string",
             "title": "Alert Transcript"
@@ -168,6 +178,8 @@
           "incident_id",
           "before_frame_id",
           "after_frame_id",
+          "before_timestamp",
+          "after_timestamp",
           "alert_transcript",
           "verification_verdict"
         ],
@@ -369,6 +381,17 @@
         ],
         "title": "EvidenceSource",
         "description": "Evidence frame source categories."
+      },
+      "ExportStatus": {
+        "type": "string",
+        "enum": [
+          "local_only",
+          "export_pending",
+          "exported",
+          "export_unavailable"
+        ],
+        "title": "ExportStatus",
+        "description": "Review/export availability states."
       },
       "HealthResponse": {
         "properties": {
@@ -641,6 +664,58 @@
         "title": "ReplayFrame",
         "description": "Single replay frame paired with its critical-zone observation."
       },
+      "ReviewDecision": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "corrected",
+          "rejected",
+          "pending"
+        ],
+        "title": "ReviewDecision",
+        "description": "Human review decisions for evidence samples."
+      },
+      "ReviewSample": {
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "title": "Incident Id"
+          },
+          "before_frame_id": {
+            "type": "string",
+            "title": "Before Frame Id"
+          },
+          "after_frame_id": {
+            "type": "string",
+            "title": "After Frame Id"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Labels"
+          },
+          "human_decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "export_status": {
+            "$ref": "#/components/schemas/ExportStatus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "incident_id",
+          "before_frame_id",
+          "after_frame_id",
+          "labels",
+          "human_decision",
+          "export_status"
+        ],
+        "title": "ReviewSample",
+        "description": "Review/eval sample produced from a closed incident."
+      },
       "SafetyIncident": {
         "properties": {
           "id": {
@@ -692,6 +767,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/AuditPacket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSample"
               },
               {
                 "type": "null"

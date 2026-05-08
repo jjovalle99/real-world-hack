@@ -85,6 +85,15 @@ class ExportStatus(StrEnum):
     EXPORT_UNAVAILABLE = "export_unavailable"
 
 
+class ReviewDecision(StrEnum):
+    """Human review decisions for evidence samples."""
+
+    ACCEPTED = "accepted"
+    CORRECTED = "corrected"
+    REJECTED = "rejected"
+    PENDING = "pending"
+
+
 class ProviderBoundary(StrEnum):
     """Backend-only integration boundaries."""
 
@@ -182,6 +191,8 @@ class AuditPacket(ContractModel):
     incident_id: str
     before_frame_id: str
     after_frame_id: str
+    before_timestamp: datetime
+    after_timestamp: datetime
     alert_transcript: str
     verification_verdict: VerificationVerdict
 
@@ -193,7 +204,7 @@ class ReviewSample(ContractModel):
     before_frame_id: str
     after_frame_id: str
     labels: list[str]
-    human_decision: Literal["accepted", "corrected", "rejected", "pending"]
+    human_decision: ReviewDecision
     export_status: ExportStatus
 
 
@@ -209,6 +220,54 @@ class SafetyIncident(ContractModel):
     alert_events: list[AlertEvent] = Field(default_factory=list)
     verification: ClearanceVerification | None = None
     audit_packet: AuditPacket | None = None
+    review_sample: ReviewSample | None = None
+
+    @model_validator(mode="after")
+    def validate_evidence_package(self) -> Self:
+        if self.state in {IncidentState.VERIFIED_CLEAR, IncidentState.CLOSED}:
+            if self.verification is None:
+                raise ValueError("verified incidents must include verification")
+
+            if self.verification.verdict != VerificationVerdict.CLEAR:
+                raise ValueError("verified clear incidents must have a clear verdict")
+
+        if self.state != IncidentState.CLOSED:
+            return self
+
+        if self.audit_packet is None or self.review_sample is None:
+            raise ValueError("closed incidents must include audit and review evidence")
+
+        if self.audit_packet.incident_id != self.id:
+            raise ValueError("audit packet incident_id must match incident id")
+
+        if self.review_sample.incident_id != self.id:
+            raise ValueError("review sample incident_id must match incident id")
+
+        if self.audit_packet.before_frame_id != self.before_evidence_frame_id:
+            raise ValueError("audit packet before frame must match incident")
+
+        if self.review_sample.before_frame_id != self.before_evidence_frame_id:
+            raise ValueError("review sample before frame must match incident")
+
+        if self.verification is None:
+            raise ValueError("closed incidents must include verification")
+
+        if (
+            self.audit_packet.after_frame_id
+            != self.verification.after_evidence_frame_id
+        ):
+            raise ValueError("audit packet after frame must match verification")
+
+        if (
+            self.review_sample.after_frame_id
+            != self.verification.after_evidence_frame_id
+        ):
+            raise ValueError("review sample after frame must match verification")
+
+        if self.audit_packet.verification_verdict != self.verification.verdict:
+            raise ValueError("audit packet verdict must match verification")
+
+        return self
 
 
 class ObservationAssessment(ContractModel):

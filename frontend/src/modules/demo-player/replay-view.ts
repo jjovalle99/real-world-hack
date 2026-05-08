@@ -22,9 +22,26 @@ export type ClearanceVerificationView = {
   verdictLabel: string;
 };
 
+/** Audit packet fields prepared for the operations rail. */
+export type AuditPacketView = {
+  afterFrameId: string;
+  afterTimestamp: string;
+  alertTranscript: string;
+  beforeFrameId: string;
+  beforeTimestamp: string;
+};
+
+/** Local review sample fields prepared for the operations rail. */
+export type ReviewSampleView = {
+  exportStatusLabel: string;
+  humanDecisionLabel: string;
+  labels: string[];
+};
+
 /** Replay frame data prepared for the operations view. */
 export type ReplayFrameView = {
   alert: AlertEventView | null;
+  auditPacket: AuditPacketView | null;
   confidenceLabel: string;
   dwellLabel: string;
   id: string;
@@ -36,6 +53,7 @@ export type ReplayFrameView = {
   observedState: ObservedState;
   observationLabel: string;
   policyReason: string;
+  reviewSample: ReviewSampleView | null;
   timestamp: string;
   verification: ClearanceVerificationView | null;
 };
@@ -61,6 +79,7 @@ export type ReplayViewModel = {
 export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
   const frameOptions = replay.frames.map((frame) => ({
     alert: createAlertView(frame.assessment.incident),
+    auditPacket: createAuditPacketView(frame.assessment.incident),
     confidenceLabel: formatConfidence(frame.observation.confidence),
     dwellLabel: `${frame.observation.dwell_duration_seconds}s dwell`,
     id: frame.id,
@@ -72,6 +91,7 @@ export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
     observedState: frame.observation.observed_state,
     observationLabel: formatToken(frame.observation.observed_state),
     policyReason: frame.assessment.policy_reason,
+    reviewSample: createReviewSampleView(frame.assessment.incident),
     timestamp: frame.evidence_frame.timestamp,
     verification: createVerificationView(frame.assessment.incident),
   }));
@@ -196,5 +216,39 @@ function createVerificationView(
     confidenceLabel: formatConfidence(verification.confidence),
     rationale: verification.rationale,
     verdictLabel: formatToken(verification.verdict),
+  };
+}
+
+function createAuditPacketView(
+  incident: DemoReplay["frames"][number]["assessment"]["incident"],
+): AuditPacketView | null {
+  const auditPacket = incident?.audit_packet;
+
+  if (auditPacket === undefined || auditPacket === null) {
+    return null;
+  }
+
+  return {
+    afterFrameId: auditPacket.after_frame_id,
+    afterTimestamp: auditPacket.after_timestamp,
+    alertTranscript: auditPacket.alert_transcript,
+    beforeFrameId: auditPacket.before_frame_id,
+    beforeTimestamp: auditPacket.before_timestamp,
+  };
+}
+
+function createReviewSampleView(
+  incident: DemoReplay["frames"][number]["assessment"]["incident"],
+): ReviewSampleView | null {
+  const reviewSample = incident?.review_sample;
+
+  if (reviewSample === undefined || reviewSample === null) {
+    return null;
+  }
+
+  return {
+    exportStatusLabel: formatToken(reviewSample.export_status),
+    humanDecisionLabel: formatToken(reviewSample.human_decision),
+    labels: reviewSample.labels.map(formatToken),
   };
 }

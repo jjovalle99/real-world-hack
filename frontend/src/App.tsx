@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
 import { apiClient, getApiBaseUrl } from "./modules/api-client/client";
@@ -32,6 +33,11 @@ type OperationsLoadState =
     };
 
 const initialState: OperationsLoadState = { status: "loading" };
+
+type DetailRow = {
+  label: string;
+  value: ReactNode;
+};
 
 /** SiteWalk Sentinel operations application shell. */
 function App() {
@@ -365,54 +371,86 @@ function ContractPanel({
           <h2>{activeFrame.incidentStateLabel}</h2>
           <p className="assessment-reason">{activeFrame.policyReason}</p>
           {incidentReport !== null ? (
-            <dl className="incident-details">
-              <div>
-                <dt>Hazard</dt>
-                <dd>{incidentReport.hazard}</dd>
-              </div>
-              <div>
-                <dt>Response</dt>
-                <dd>{incidentReport.recommendedAction}</dd>
-              </div>
-            </dl>
+            <DetailList
+              rows={[
+                { label: "Hazard", value: incidentReport.hazard },
+                { label: "Response", value: incidentReport.recommendedAction },
+              ]}
+            />
           ) : null}
           {activeFrame.alert !== null ? (
-            <dl className="incident-details">
-              <div>
-                <dt>Alert</dt>
-                <dd>{activeFrame.alert.transcript}</dd>
-              </div>
-              <div>
-                <dt>Provider</dt>
-                <dd>{activeFrame.alert.providerLabel}</dd>
-              </div>
-              {activeFrame.alert.audioRef !== null ? (
-                <div>
-                  <dt>Audio</dt>
-                  <dd>{activeFrame.alert.audioRef}</dd>
-                </div>
-              ) : null}
-            </dl>
+            <DetailList
+              rows={[
+                { label: "Alert", value: activeFrame.alert.transcript },
+                { label: "Provider", value: activeFrame.alert.providerLabel },
+                ...(activeFrame.alert.audioRef === null
+                  ? []
+                  : [{ label: "Audio", value: activeFrame.alert.audioRef }]),
+              ]}
+            />
           ) : null}
           {activeFrame.verification !== null ? (
-            <dl className="incident-details">
-              <div>
-                <dt>Verification</dt>
-                <dd>{activeFrame.verification.verdictLabel}</dd>
-              </div>
-              <div>
-                <dt>After frame</dt>
-                <dd>{activeFrame.verification.afterEvidenceFrameId}</dd>
-              </div>
-              <div>
-                <dt>Confidence</dt>
-                <dd>{activeFrame.verification.confidenceLabel}</dd>
-              </div>
-              <div>
-                <dt>Rationale</dt>
-                <dd>{activeFrame.verification.rationale}</dd>
-              </div>
-            </dl>
+            <DetailList
+              rows={[
+                {
+                  label: "Verification",
+                  value: activeFrame.verification.verdictLabel,
+                },
+                {
+                  label: "After frame",
+                  value: activeFrame.verification.afterEvidenceFrameId,
+                },
+                {
+                  label: "Confidence",
+                  value: activeFrame.verification.confidenceLabel,
+                },
+                {
+                  label: "Rationale",
+                  value: activeFrame.verification.rationale,
+                },
+              ]}
+            />
+          ) : null}
+          {activeFrame.auditPacket !== null ? (
+            <DetailList
+              rows={[
+                {
+                  label: "Before",
+                  value: activeFrame.auditPacket.beforeFrameId,
+                },
+                {
+                  label: "Before time",
+                  value: activeFrame.auditPacket.beforeTimestamp,
+                },
+                { label: "After", value: activeFrame.auditPacket.afterFrameId },
+                {
+                  label: "After time",
+                  value: activeFrame.auditPacket.afterTimestamp,
+                },
+                {
+                  label: "Transcript",
+                  value: activeFrame.auditPacket.alertTranscript,
+                },
+              ]}
+            />
+          ) : null}
+          {activeFrame.reviewSample !== null ? (
+            <DetailList
+              rows={[
+                {
+                  label: "Review",
+                  value: activeFrame.reviewSample.humanDecisionLabel,
+                },
+                {
+                  label: "Export",
+                  value: activeFrame.reviewSample.exportStatusLabel,
+                },
+                {
+                  label: "Labels",
+                  value: activeFrame.reviewSample.labels.join(", "),
+                },
+              ]}
+            />
           ) : null}
         </section>
       ) : null}
@@ -444,6 +482,19 @@ function ContractPanel({
         </ul>
       </section>
     </>
+  );
+}
+
+function DetailList({ rows }: { rows: DetailRow[] }) {
+  return (
+    <dl className="incident-details">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
