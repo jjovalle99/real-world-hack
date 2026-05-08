@@ -52,6 +52,28 @@ def build_blocked_exit_replay() -> ObservationReplay:
                 annotation_label="zone_overlap",
                 confidence=0.94,
             ),
+            build_observation_replay_frame(
+                id="replay-frame-still-blocked",
+                label="Still blocked",
+                evidence_frame_id="frame-exit-still-blocked",
+                observed_state=ObservedState.BLOCKED,
+                dwell_seconds=40,
+                seconds=40,
+                image_ref="assets/demo/exit-blocked.svg",
+                annotation_label="zone_overlap",
+                confidence=0.92,
+            ),
+            build_observation_replay_frame(
+                id="replay-frame-verified-clear",
+                label="Verified clear",
+                evidence_frame_id="frame-exit-after-clear",
+                observed_state=ObservedState.CLEAR,
+                dwell_seconds=0,
+                seconds=45,
+                image_ref="assets/demo/exit-clear.svg",
+                annotation_label="zone_clear",
+                confidence=0.97,
+            ),
         ],
     )
 

@@ -14,6 +14,14 @@ export type AlertEventView = {
   transcript: string;
 };
 
+/** Clearance verification fields prepared for the operations rail. */
+export type ClearanceVerificationView = {
+  afterEvidenceFrameId: string;
+  confidenceLabel: string;
+  rationale: string;
+  verdictLabel: string;
+};
+
 /** Replay frame data prepared for the operations view. */
 export type ReplayFrameView = {
   alert: AlertEventView | null;
@@ -29,6 +37,7 @@ export type ReplayFrameView = {
   observationLabel: string;
   policyReason: string;
   timestamp: string;
+  verification: ClearanceVerificationView | null;
 };
 
 /** CSS-ready bounding box for a normalized critical-zone polygon. */
@@ -64,6 +73,7 @@ export function createReplayViewModel(replay: DemoReplay): ReplayViewModel {
     observationLabel: formatToken(frame.observation.observed_state),
     policyReason: frame.assessment.policy_reason,
     timestamp: frame.evidence_frame.timestamp,
+    verification: createVerificationView(frame.assessment.incident),
   }));
   const firstFrame = frameOptions[0];
 
@@ -169,5 +179,22 @@ function createAlertView(
     audioRef: alertEvent.audio_ref ?? null,
     providerLabel: formatToken(alertEvent.provider),
     transcript: alertEvent.alert_text,
+  };
+}
+
+function createVerificationView(
+  incident: DemoReplay["frames"][number]["assessment"]["incident"],
+): ClearanceVerificationView | null {
+  const verification = incident?.verification;
+
+  if (verification === undefined || verification === null) {
+    return null;
+  }
+
+  return {
+    afterEvidenceFrameId: verification.after_evidence_frame_id,
+    confidenceLabel: formatConfidence(verification.confidence),
+    rationale: verification.rationale,
+    verdictLabel: formatToken(verification.verdict),
   };
 }

@@ -6,6 +6,7 @@ from httpx import ASGITransport, AsyncClient, Response
 from pydantic import ValidationError
 
 from sitewalk.api.main import app
+from sitewalk.api.demo_replay_service import assess_demo_replay
 from sitewalk.contracts import (
     CriticalZone,
     CriticalZonePolicy,
@@ -16,13 +17,19 @@ from sitewalk.contracts import (
     IncidentState,
     Observation,
     ObservationAssessment,
+    ObservationReplay,
     ObservedState,
     ProductContract,
     ReplayFrame,
     SafetyIncident,
     Severity,
+    VerificationVerdict,
     ZonePoint,
     ZoneType,
+)
+from sitewalk.perception.replay import (
+    build_blocked_exit_replay,
+    build_observation_replay_frame,
 )
 
 pytestmark = pytest.mark.anyio
@@ -93,12 +100,16 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
         ObservedState.BLOCKED,
         ObservedState.BLOCKED,
         ObservedState.BLOCKED,
+        ObservedState.BLOCKED,
+        ObservedState.CLEAR,
     ]
     assert [frame.assessment.incident_state for frame in replay.frames] == [
         IncidentState.CLEAR,
         IncidentState.DWELL,
         IncidentState.INCIDENT_OPEN,
         IncidentState.ALERT_BROADCAST,
+        IncidentState.CLEARING,
+        IncidentState.CLOSED,
     ]
     assert all(
         frame.evidence_frame.source == EvidenceSource.REPLAY for frame in replay.frames
@@ -119,6 +130,83 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
         replay.frames[3].assessment.incident.alert_events[0].audio_ref
         == "assets/audio/local-alert.wav"
     )
+    assert replay.frames[4].assessment.incident is not None
+    assert replay.frames[4].assessment.incident.verification is not None
+    assert replay.frames[4].assessment.incident.verification.verdict == (
+        VerificationVerdict.STILL_BLOCKED
+    )
+    assert replay.frames[5].assessment.incident is not None
+    assert replay.frames[5].assessment.incident.verification is not None
+    assert replay.frames[5].assessment.incident.verification.verdict == (
+        VerificationVerdict.CLEAR
+    )
+
+
+def test_demo_replay_alerts_after_first_incident_frame_not_fixed_index() -> None:
+    replay = build_blocked_exit_replay()
+    extra_preincident_frame = build_observation_replay_frame(
+        id="replay-frame-extra-dwell",
+        label="Extra dwell",
+        evidence_frame_id="frame-exit-extra-dwell",
+        observed_state=ObservedState.BLOCKED,
+        dwell_seconds=12,
+        seconds=12,
+        image_ref="assets/demo/exit-blocked.svg",
+        annotation_label="zone_overlap",
+        confidence=0.91,
+    )
+
+    assessed_replay = assess_demo_replay(
+        ObservationReplay(
+            id=replay.id,
+            name=replay.name,
+            zone=replay.zone,
+            frames=[
+                *replay.frames[:2],
+                extra_preincident_frame,
+                *replay.frames[2:],
+            ],
+        ),
+    )
+
+    assert [frame.assessment.incident_state for frame in assessed_replay.frames] == [
+        IncidentState.CLEAR,
+        IncidentState.DWELL,
+        IncidentState.DWELL,
+        IncidentState.INCIDENT_OPEN,
+        IncidentState.ALERT_BROADCAST,
+        IncidentState.CLEARING,
+        IncidentState.CLOSED,
+    ]
+
+
+def test_demo_replay_stops_verification_after_closure() -> None:
+    replay = build_blocked_exit_replay()
+    post_closure_frame = build_observation_replay_frame(
+        id="replay-frame-after-closure",
+        label="After closure",
+        evidence_frame_id="frame-exit-after-closure",
+        observed_state=ObservedState.BLOCKED,
+        dwell_seconds=50,
+        seconds=50,
+        image_ref="assets/demo/exit-blocked.svg",
+        annotation_label="zone_overlap",
+        confidence=0.9,
+    )
+
+    assessed_replay = assess_demo_replay(
+        ObservationReplay(
+            id=replay.id,
+            name=replay.name,
+            zone=replay.zone,
+            frames=[*replay.frames, post_closure_frame],
+        ),
+    )
+
+    assert [frame.id for frame in assessed_replay.frames][-1] == (
+        "replay-frame-verified-clear"
+    )
+    assert assessed_replay.frames[-1].assessment.incident_state == IncidentState.CLOSED
 
 
 def test_observation_assessment_rejects_mismatched_incident_state() -> None:
@@ -148,6 +236,50 @@ def test_observation_assessment_requires_incident_for_incident_open() -> None:
         ObservationAssessment(
             incident_state=IncidentState.INCIDENT_OPEN,
             policy_reason="test",
+        )
+
+
+@pytest.mark.parametrize(
+    "incident_state",
+    [
+        IncidentState.ALERT_PENDING,
+        IncidentState.ALERT_BROADCAST,
+        IncidentState.CLEARING,
+        IncidentState.CLOSED,
+    ],
+)
+def test_observation_assessment_requires_incident_for_incident_states(
+    incident_state: IncidentState,
+) -> None:
+    with pytest.raises(ValidationError):
+        ObservationAssessment(
+            incident_state=incident_state,
+            policy_reason="test",
+        )
+
+
+@pytest.mark.parametrize(
+    "incident_state",
+    [
+        IncidentState.CLEARING,
+        IncidentState.VERIFIED_CLEAR,
+        IncidentState.CLOSED,
+    ],
+)
+def test_observation_assessment_requires_verification_for_clearance_states(
+    incident_state: IncidentState,
+) -> None:
+    with pytest.raises(ValidationError):
+        ObservationAssessment(
+            incident_state=incident_state,
+            policy_reason="test",
+            incident=SafetyIncident(
+                id="incident-one",
+                zone_id="zone-exit-b3",
+                state=incident_state,
+                severity=Severity.HIGH,
+                before_evidence_frame_id="frame-one",
+            ),
         )
 
 

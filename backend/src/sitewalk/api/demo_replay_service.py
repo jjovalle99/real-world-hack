@@ -5,40 +5,73 @@ from sitewalk.contracts import (
     IncidentState,
     ObservationAssessment,
     ObservationReplay,
+    ObservationReplayFrame,
     ReplayFrame,
     SafetyIncident,
 )
 from sitewalk.safety import assess_observation
+from sitewalk.verification import verify_clearance
 from sitewalk.voice import broadcast_local_audio_alert
 
 
 def assess_demo_replay(replay: ObservationReplay) -> DemoReplay:
     """Apply safety lifecycle policy to a perception replay."""
-    assessed_frames = build_assessed_replay_frames(replay)
+    assessed_frames, after_frames = build_incident_replay_frames(replay)
+    alert_frame = build_approved_alert_frame(assessed_frames)
 
     return DemoReplay(
         id=replay.id,
         name=replay.name,
         zone=replay.zone,
-        frames=[*assessed_frames, build_approved_alert_frame(assessed_frames)],
+        frames=[
+            *assessed_frames,
+            alert_frame,
+            *build_verification_frames(alert_frame, after_frames),
+        ],
     )
 
 
-def build_assessed_replay_frames(replay: ObservationReplay) -> list[ReplayFrame]:
-    return [
-        ReplayFrame(
-            id=frame.id,
-            label=frame.label,
-            evidence_frame=frame.evidence_frame,
-            observation=frame.observation,
-            assessment=assess_observation(
-                zone=replay.zone,
-                evidence_frame=frame.evidence_frame,
-                observation=frame.observation,
-            ),
-        )
-        for frame in replay.frames
-    ]
+def build_incident_replay_frames(
+    replay: ObservationReplay,
+) -> tuple[list[ReplayFrame], list[ObservationReplayFrame]]:
+    assessed_frames: list[ReplayFrame] = []
+
+    for index, source_frame in enumerate(replay.frames):
+        assessed_frame = build_assessed_replay_frame(replay, source_frame)
+        assessed_frames.append(assessed_frame)
+
+        if assessed_frame.assessment.incident_state == IncidentState.INCIDENT_OPEN:
+            return assessed_frames, replay.frames[index + 1 :]
+
+    return assessed_frames, []
+
+
+def build_assessed_replay_frame(
+    replay: ObservationReplay,
+    source_frame: ObservationReplayFrame,
+) -> ReplayFrame:
+    return build_replay_frame(
+        source_frame=source_frame,
+        assessment=assess_observation(
+            zone=replay.zone,
+            evidence_frame=source_frame.evidence_frame,
+            observation=source_frame.observation,
+        ),
+    )
+
+
+def build_replay_frame(
+    *,
+    source_frame: ObservationReplayFrame,
+    assessment: ObservationAssessment,
+) -> ReplayFrame:
+    return ReplayFrame(
+        id=source_frame.id,
+        label=source_frame.label,
+        evidence_frame=source_frame.evidence_frame,
+        observation=source_frame.observation,
+        assessment=assessment,
+    )
 
 
 def build_approved_alert_frame(assessed_frames: list[ReplayFrame]) -> ReplayFrame:
@@ -63,6 +96,60 @@ def build_approved_alert_frame(assessed_frames: list[ReplayFrame]) -> ReplayFram
             incident_state=IncidentState.ALERT_BROADCAST,
             policy_reason="Supervisor approved the local floor alert.",
             incident=approved_incident,
+        ),
+    )
+
+
+def build_verification_frames(
+    alert_frame: ReplayFrame,
+    after_frames: list[ObservationReplayFrame],
+) -> list[ReplayFrame]:
+    current_incident = alert_frame.assessment.incident
+    if current_incident is None:
+        raise ValueError("verification frames require an alert-broadcast incident")
+
+    verification_frames: list[ReplayFrame] = []
+
+    for source_frame in after_frames:
+        if current_incident.state == IncidentState.CLOSED:
+            break
+
+        replay_frame = build_verification_frame(
+            incident=current_incident,
+            source_frame=source_frame,
+        )
+
+        verified_incident = replay_frame.assessment.incident
+        if verified_incident is None:
+            raise ValueError("verification frame requires an incident")
+
+        current_incident = verified_incident
+        verification_frames.append(replay_frame)
+
+    return verification_frames
+
+
+def build_verification_frame(
+    *,
+    incident: SafetyIncident,
+    source_frame: ObservationReplayFrame,
+) -> ReplayFrame:
+    verified_incident = verify_clearance(
+        incident=incident,
+        after_evidence_frame=source_frame.evidence_frame,
+        after_observation=source_frame.observation,
+    )
+    verification = verified_incident.verification
+
+    if verification is None:
+        raise ValueError("verified incident requires clearance verification")
+
+    return build_replay_frame(
+        source_frame=source_frame,
+        assessment=ObservationAssessment(
+            incident_state=verified_incident.state,
+            policy_reason=verification.rationale,
+            incident=verified_incident,
         ),
     )
 

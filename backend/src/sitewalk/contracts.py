@@ -220,14 +220,34 @@ class ObservationAssessment(ContractModel):
 
     @model_validator(mode="after")
     def validate_incident_state(self) -> Self:
+        incident_required_states = {
+            IncidentState.INCIDENT_OPEN,
+            IncidentState.ALERT_PENDING,
+            IncidentState.ALERT_BROADCAST,
+            IncidentState.CLEARING,
+            IncidentState.VERIFIED_CLEAR,
+            IncidentState.CLOSED,
+        }
+        verification_required_states = {
+            IncidentState.CLEARING,
+            IncidentState.VERIFIED_CLEAR,
+            IncidentState.CLOSED,
+        }
+
         if self.incident is None:
-            if self.incident_state == IncidentState.INCIDENT_OPEN:
-                raise ValueError("incident_open assessments must include an incident")
+            if self.incident_state in incident_required_states:
+                raise ValueError("incident assessments must include an incident")
 
             return self
 
         if self.incident.state != self.incident_state:
             raise ValueError("incident state must match assessment incident_state")
+
+        if (
+            self.incident_state in verification_required_states
+            and self.incident.verification is None
+        ):
+            raise ValueError("clearance assessments must include verification")
 
         return self
 

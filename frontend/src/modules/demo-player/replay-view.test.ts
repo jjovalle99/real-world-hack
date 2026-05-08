@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { DemoReplay } from "../api-client/types";
+import type { DemoReplay, ObservedState } from "../api-client/types";
 import {
   createReplayImageAlt,
   createReplayViewModel,
@@ -191,6 +191,15 @@ const replay = {
   ],
 } satisfies DemoReplay;
 
+type ReplayFixtureFrame = DemoReplay["frames"][number];
+type ReplayFixtureIncident = NonNullable<
+  ReplayFixtureFrame["assessment"]["incident"]
+>;
+type IncidentState = ReplayFixtureFrame["assessment"]["incident_state"];
+type VerificationVerdict = NonNullable<
+  ReplayFixtureIncident["verification"]
+>["verdict"];
+
 describe("createReplayViewModel", () => {
   test("maps a backend replay into clear and blocked operations view states", () => {
     const replayView = createReplayViewModel(replay);
@@ -258,4 +267,147 @@ describe("createReplayViewModel", () => {
       transcript: "Safety notice: clear the obstruction at Emergency Exit B-3.",
     });
   });
+
+  test("exposes clearance verification for still-blocked and closed frames", () => {
+    const replayView = createReplayViewModel(createReplayWithVerification());
+    const stillBlockedFrame = selectReplayFrame(
+      replayView,
+      "replay-frame-still-blocked",
+    );
+    const verifiedClearFrame = selectReplayFrame(
+      replayView,
+      "replay-frame-verified-clear",
+    );
+
+    expect(stillBlockedFrame.incidentStateLabel).toBe("Clearing");
+    expect(stillBlockedFrame.verification).toEqual({
+      afterEvidenceFrameId: "frame-exit-still-blocked",
+      confidenceLabel: "92% confidence",
+      rationale:
+        "After evidence still shows an obstruction in the critical zone.",
+      verdictLabel: "Still blocked",
+    });
+    expect(verifiedClearFrame.incidentStateLabel).toBe("Closed");
+    expect(verifiedClearFrame.verification).toEqual({
+      afterEvidenceFrameId: "frame-exit-after-clear",
+      confidenceLabel: "97% confidence",
+      rationale: "After evidence shows the critical zone is clear.",
+      verdictLabel: "Clear",
+    });
+  });
 });
+
+function createReplayWithVerification(): DemoReplay {
+  const alertFrame = replay.frames[3];
+
+  if (alertFrame === undefined) {
+    throw new Error("Expected replay fixture to include an alert frame");
+  }
+
+  const alertIncident = alertFrame.assessment.incident;
+
+  if (alertIncident === null) {
+    throw new Error("Expected replay fixture to include an alert incident");
+  }
+
+  return {
+    ...replay,
+    frames: [
+      ...replay.frames.slice(0, 4),
+      createVerificationFrame({
+        alertIncident,
+        annotationLabel: "zone_overlap",
+        confidence: 0.92,
+        dwellSeconds: 40,
+        evidenceFrameId: "frame-exit-still-blocked",
+        id: "replay-frame-still-blocked",
+        imageRef: "assets/demo/exit-blocked.svg",
+        label: "Still blocked",
+        observedState: "blocked",
+        rationale:
+          "After evidence still shows an obstruction in the critical zone.",
+        seconds: 40,
+        state: "clearing",
+        verdict: "still_blocked",
+      }),
+      createVerificationFrame({
+        alertIncident,
+        annotationLabel: "zone_clear",
+        confidence: 0.97,
+        dwellSeconds: 0,
+        evidenceFrameId: "frame-exit-after-clear",
+        id: "replay-frame-verified-clear",
+        imageRef: "assets/demo/exit-clear.svg",
+        label: "Verified clear",
+        observedState: "clear",
+        rationale: "After evidence shows the critical zone is clear.",
+        seconds: 45,
+        state: "closed",
+        verdict: "clear",
+      }),
+    ],
+  };
+}
+
+function createVerificationFrame({
+  alertIncident,
+  annotationLabel,
+  confidence,
+  dwellSeconds,
+  evidenceFrameId,
+  id,
+  imageRef,
+  label,
+  observedState,
+  rationale,
+  seconds,
+  state,
+  verdict,
+}: {
+  alertIncident: ReplayFixtureIncident;
+  annotationLabel: string;
+  confidence: number;
+  dwellSeconds: number;
+  evidenceFrameId: string;
+  id: string;
+  imageRef: string;
+  label: string;
+  observedState: ObservedState;
+  rationale: string;
+  seconds: number;
+  state: IncidentState;
+  verdict: VerificationVerdict;
+}): ReplayFixtureFrame {
+  return {
+    id,
+    label,
+    evidence_frame: {
+      id: evidenceFrameId,
+      source: "replay",
+      timestamp: `2026-05-08T12:00:${seconds}Z`,
+      image_ref: imageRef,
+      annotations: [{ label: annotationLabel, confidence }],
+    },
+    observation: {
+      zone_id: "zone-exit-b3",
+      observed_state: observedState,
+      dwell_duration_seconds: dwellSeconds,
+      evidence_frame_id: evidenceFrameId,
+      confidence,
+    },
+    assessment: {
+      incident_state: state,
+      policy_reason: rationale,
+      incident: {
+        ...alertIncident,
+        state,
+        verification: {
+          verdict,
+          confidence,
+          rationale,
+          after_evidence_frame_id: evidenceFrameId,
+        },
+      },
+    },
+  };
+}

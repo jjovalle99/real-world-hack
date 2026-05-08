@@ -394,6 +394,26 @@ function ContractPanel({
               ) : null}
             </dl>
           ) : null}
+          {activeFrame.verification !== null ? (
+            <dl className="incident-details">
+              <div>
+                <dt>Verification</dt>
+                <dd>{activeFrame.verification.verdictLabel}</dd>
+              </div>
+              <div>
+                <dt>After frame</dt>
+                <dd>{activeFrame.verification.afterEvidenceFrameId}</dd>
+              </div>
+              <div>
+                <dt>Confidence</dt>
+                <dd>{activeFrame.verification.confidenceLabel}</dd>
+              </div>
+              <div>
+                <dt>Rationale</dt>
+                <dd>{activeFrame.verification.rationale}</dd>
+              </div>
+            </dl>
+          ) : null}
         </section>
       ) : null}
 

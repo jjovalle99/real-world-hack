@@ -1,0 +1,87 @@
+from sitewalk.contracts import (
+    ClearanceVerification,
+    EvidenceFrame,
+    IncidentState,
+    Observation,
+    ObservedState,
+    SafetyIncident,
+    VerificationVerdict,
+)
+
+
+def verify_clearance(
+    *,
+    incident: SafetyIncident,
+    after_evidence_frame: EvidenceFrame,
+    after_observation: Observation,
+) -> SafetyIncident:
+    """Verify whether after evidence clears an alerted or clearing incident."""
+    if incident.state not in {IncidentState.ALERT_BROADCAST, IncidentState.CLEARING}:
+        raise ValueError(
+            "only alert_broadcast or clearing incidents can be verified for closure",
+        )
+
+    if after_observation.evidence_frame_id != after_evidence_frame.id:
+        raise ValueError(
+            "after observation evidence_frame_id must match evidence frame id"
+        )
+
+    if after_observation.zone_id != incident.zone_id:
+        raise ValueError("after observation zone_id must match incident zone id")
+
+    match after_observation.observed_state:
+        case ObservedState.CLEAR:
+            return build_verified_incident(
+                incident=incident,
+                state=IncidentState.CLOSED,
+                verification=ClearanceVerification(
+                    verdict=VerificationVerdict.CLEAR,
+                    confidence=after_observation.confidence or 0,
+                    rationale="After evidence shows the critical zone is clear.",
+                    after_evidence_frame_id=after_evidence_frame.id,
+                ),
+            )
+        case ObservedState.BLOCKED:
+            return build_verified_incident(
+                incident=incident,
+                state=IncidentState.CLEARING,
+                verification=ClearanceVerification(
+                    verdict=VerificationVerdict.STILL_BLOCKED,
+                    confidence=after_observation.confidence or 0,
+                    rationale=(
+                        "After evidence still shows an obstruction in the critical zone."
+                    ),
+                    after_evidence_frame_id=after_evidence_frame.id,
+                ),
+            )
+        case ObservedState.UNCERTAIN | ObservedState.CAMERA_UNAVAILABLE:
+            return build_verified_incident(
+                incident=incident,
+                state=IncidentState.CLEARING,
+                verification=ClearanceVerification(
+                    verdict=VerificationVerdict.UNCERTAIN,
+                    confidence=after_observation.confidence or 0,
+                    rationale="After evidence is insufficient to verify clearance.",
+                    after_evidence_frame_id=after_evidence_frame.id,
+                ),
+            )
+
+
+def build_verified_incident(
+    *,
+    incident: SafetyIncident,
+    state: IncidentState,
+    verification: ClearanceVerification,
+) -> SafetyIncident:
+    """Copy incident data while applying a clearance verification result."""
+    return SafetyIncident(
+        id=incident.id,
+        zone_id=incident.zone_id,
+        state=state,
+        severity=incident.severity,
+        before_evidence_frame_id=incident.before_evidence_frame_id,
+        incident_report=incident.incident_report,
+        alert_events=incident.alert_events,
+        verification=verification,
+        audit_packet=incident.audit_packet,
+    )

@@ -15,7 +15,7 @@ type PerceptionSource = Callable[[EvidenceFrame, CriticalZone], Awaitable[Observ
 type IncidentReporter = Callable[[SafetyIncident], Awaitable[IncidentReport]]
 type VoiceBroadcaster = Callable[[AlertEvent], Awaitable[AlertEvent]]
 type ClearanceVerifier = Callable[
-    [SafetyIncident, EvidenceFrame],
+    [SafetyIncident, EvidenceFrame, Observation],
     Awaitable[ClearanceVerification],
 ]
 type ReviewExporter = Callable[[ReviewSample], Awaitable[ReviewSample]]
