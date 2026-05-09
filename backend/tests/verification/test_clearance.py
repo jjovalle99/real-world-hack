@@ -1,5 +1,7 @@
 from datetime import UTC, datetime
 
+import pytest
+
 from sitewalk.api.demo_replay_service import approve_incident_alert
 from sitewalk.contracts import (
     EvidenceFrame,
@@ -12,7 +14,17 @@ from sitewalk.contracts import (
 )
 from sitewalk.demo_data import PRIMARY_DEMO_ZONE
 from sitewalk.safety import assess_observation
-from sitewalk.verification.clearance import verify_clearance
+from sitewalk.verification.clearance import (
+    build_local_clearance_verifier,
+    verify_clearance,
+)
+
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
 
 
 def make_evidence_frame(
@@ -115,6 +127,29 @@ def test_clear_after_evidence_marks_incident_verified_clear() -> None:
     assert verified_incident.verification.verdict == VerificationVerdict.CLEAR
     assert verified_incident.verification.after_evidence_frame_id == after_frame.id
     assert verified_incident.alert_events == incident.alert_events
+
+
+async def test_local_clearance_verifier_uses_clearance_port_contract() -> None:
+    _, incident = make_alert_broadcast_incident()
+    after_frame = make_evidence_frame(
+        frame_id="frame-exit-after-clear",
+        seconds=45,
+        image_ref="assets/demo/exit-clear.svg",
+    )
+    verifier = build_local_clearance_verifier()
+
+    verification = await verifier(
+        incident,
+        after_frame,
+        make_observation(
+            evidence_frame=after_frame,
+            observed_state=ObservedState.CLEAR,
+            dwell_seconds=0,
+        ),
+    )
+
+    assert verification.verdict == VerificationVerdict.CLEAR
+    assert verification.after_evidence_frame_id == after_frame.id
 
 
 def test_clear_after_still_blocked_evidence_marks_incident_verified_clear() -> None:

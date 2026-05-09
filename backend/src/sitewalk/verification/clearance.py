@@ -7,6 +7,7 @@ from sitewalk.contracts import (
     SafetyIncident,
     VerificationVerdict,
 )
+from sitewalk.providers.ports import ClearanceVerifier
 
 
 def verify_clearance(
@@ -16,6 +17,67 @@ def verify_clearance(
     after_observation: Observation,
 ) -> SafetyIncident:
     """Verify whether after evidence clears an alerted or clearing incident."""
+    validate_clearance_inputs(
+        incident=incident,
+        after_evidence_frame=after_evidence_frame,
+        after_observation=after_observation,
+    )
+
+    verification = build_clearance_verification(
+        after_evidence_frame=after_evidence_frame,
+        after_observation=after_observation,
+    )
+    next_state = (
+        IncidentState.VERIFIED_CLEAR
+        if verification.verdict == VerificationVerdict.CLEAR
+        else IncidentState.CLEARING
+    )
+    return build_verified_incident(
+        incident=incident,
+        state=next_state,
+        verification=verification,
+    )
+
+
+def build_clearance_verification(
+    *,
+    after_evidence_frame: EvidenceFrame,
+    after_observation: Observation,
+) -> ClearanceVerification:
+    """Build the deterministic clearance verification for after evidence."""
+    match after_observation.observed_state:
+        case ObservedState.CLEAR:
+            return ClearanceVerification(
+                verdict=VerificationVerdict.CLEAR,
+                confidence=after_observation.confidence or 0,
+                rationale="After evidence shows the critical zone is clear.",
+                after_evidence_frame_id=after_evidence_frame.id,
+            )
+        case ObservedState.BLOCKED:
+            return ClearanceVerification(
+                verdict=VerificationVerdict.STILL_BLOCKED,
+                confidence=after_observation.confidence or 0,
+                rationale=(
+                    "After evidence still shows an obstruction in the critical zone."
+                ),
+                after_evidence_frame_id=after_evidence_frame.id,
+            )
+        case ObservedState.UNCERTAIN | ObservedState.CAMERA_UNAVAILABLE:
+            return ClearanceVerification(
+                verdict=VerificationVerdict.UNCERTAIN,
+                confidence=after_observation.confidence or 0,
+                rationale="After evidence is insufficient to verify clearance.",
+                after_evidence_frame_id=after_evidence_frame.id,
+            )
+
+
+def validate_clearance_inputs(
+    *,
+    incident: SafetyIncident,
+    after_evidence_frame: EvidenceFrame,
+    after_observation: Observation,
+) -> None:
+    """Validate deterministic clearance verifier preconditions."""
     if incident.state not in {IncidentState.ALERT_BROADCAST, IncidentState.CLEARING}:
         raise ValueError(
             "only alert_broadcast or clearing incidents can be verified for closure",
@@ -29,42 +91,27 @@ def verify_clearance(
     if after_observation.zone_id != incident.zone_id:
         raise ValueError("after observation zone_id must match incident zone id")
 
-    match after_observation.observed_state:
-        case ObservedState.CLEAR:
-            return build_verified_incident(
-                incident=incident,
-                state=IncidentState.VERIFIED_CLEAR,
-                verification=ClearanceVerification(
-                    verdict=VerificationVerdict.CLEAR,
-                    confidence=after_observation.confidence or 0,
-                    rationale="After evidence shows the critical zone is clear.",
-                    after_evidence_frame_id=after_evidence_frame.id,
-                ),
-            )
-        case ObservedState.BLOCKED:
-            return build_verified_incident(
-                incident=incident,
-                state=IncidentState.CLEARING,
-                verification=ClearanceVerification(
-                    verdict=VerificationVerdict.STILL_BLOCKED,
-                    confidence=after_observation.confidence or 0,
-                    rationale=(
-                        "After evidence still shows an obstruction in the critical zone."
-                    ),
-                    after_evidence_frame_id=after_evidence_frame.id,
-                ),
-            )
-        case ObservedState.UNCERTAIN | ObservedState.CAMERA_UNAVAILABLE:
-            return build_verified_incident(
-                incident=incident,
-                state=IncidentState.CLEARING,
-                verification=ClearanceVerification(
-                    verdict=VerificationVerdict.UNCERTAIN,
-                    confidence=after_observation.confidence or 0,
-                    rationale="After evidence is insufficient to verify clearance.",
-                    after_evidence_frame_id=after_evidence_frame.id,
-                ),
-            )
+
+def build_local_clearance_verifier() -> ClearanceVerifier:
+    """Build the deterministic verifier behind the clearance port."""
+
+    async def verify(
+        incident: SafetyIncident,
+        after_evidence_frame: EvidenceFrame,
+        after_observation: Observation,
+    ) -> ClearanceVerification:
+        validate_clearance_inputs(
+            incident=incident,
+            after_evidence_frame=after_evidence_frame,
+            after_observation=after_observation,
+        )
+
+        return build_clearance_verification(
+            after_evidence_frame=after_evidence_frame,
+            after_observation=after_observation,
+        )
+
+    return verify
 
 
 def build_verified_incident(
