@@ -4,7 +4,7 @@
 
 ## Active
 
-- [ ] **F-14** Cross-provider integration selection — *gate:* Demo can state which providers are active and which are scaffolded/unavailable without fake sponsor claims
+- [ ] **F-15** Full closed-loop demo rehearsal package — *gate:* End-to-end demo completes the two-minute blocked-exit story and has a documented fallback path
 
 ## In Progress
 
@@ -12,7 +12,7 @@ _None_
 
 ## Blocked
 
-- [ ] **F-15** Full closed-loop demo rehearsal package — *blocked by:* F-14
+_None_
 
 ## Done
 
@@ -29,6 +29,7 @@ _None_
 - [x] **F-11** RunPod YOLO perception adapter boundary — *gate:* YOLO-style detections can enter through the perception port without changing safety policy, API orchestration, or UI components
 - [x] **F-12** Encord export scaffold and local fallback status — *gate:* Missing Encord credentials leave the local review queue intact and visibly mark export unavailable; real credentials can be added behind the same port
 - [x] **F-13** ElevenLabs voice scaffold and provider status — *gate:* Missing ElevenLabs credentials do not break alerting; provider status truthfully shows local/Mistral/ElevenLabs availability
+- [x] **F-14** Cross-provider integration selection — *gate:* Demo can state which providers are active and which are scaffolded/unavailable without fake sponsor claims
 
 ## Conventions
 

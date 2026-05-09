@@ -28,6 +28,7 @@ from sitewalk.contracts import (
     ObservedState,
     ProviderAvailability,
     ProductContract,
+    ProviderIntegration,
     ReplayFrame,
     ReviewSample,
     ReviewDecision,
@@ -113,6 +114,16 @@ async def test_product_contract_exposes_incident_and_observation_concepts() -> N
     assert export_statuses_by_provider[ReviewExportProvider.ENCORD].availability == (
         ProviderAvailability.UNCONFIGURED
     )
+    integration_statuses_by_provider = {
+        status.provider: status for status in contract.provider_integration_statuses
+    }
+    assert set(integration_statuses_by_provider) == set(ProviderIntegration)
+    assert integration_statuses_by_provider[
+        ProviderIntegration.LOCAL_REPLAY
+    ].availability == (ProviderAvailability.AVAILABLE)
+    assert integration_statuses_by_provider[
+        ProviderIntegration.RUNPOD_YOLO
+    ].availability == (ProviderAvailability.UNCONFIGURED)
 
 
 async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:

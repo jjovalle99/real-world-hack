@@ -43,6 +43,14 @@ type DetailRow = {
   value: ReactNode;
 };
 
+type ProviderStatusRow = {
+  detail: string;
+  key: string;
+  label: string;
+  meta?: string;
+  status: string;
+};
+
 /** SiteWalk Sentinel operations application shell. */
 function App() {
   const [loadState, setLoadState] = useState<OperationsLoadState>(initialState);
@@ -581,29 +589,40 @@ function ContractPanel({
       </section>
 
       <section className="panel-section">
+        <p className="eyebrow">Provider selection</p>
+        <ProviderStatusList
+          rows={summary.providerIntegrationStatuses.map((status) => ({
+            detail: status.detail,
+            key: status.provider,
+            label: status.providerLabel,
+            meta: status.boundaryLabel,
+            status: status.availabilityLabel,
+          }))}
+        />
+      </section>
+
+      <section className="panel-section">
         <p className="eyebrow">Voice providers</p>
-        <ul className="provider-status-list">
-          {summary.voiceProviderStatuses.map((status) => (
-            <li key={status.provider}>
-              <strong>{status.providerLabel}</strong>
-              <span>{status.availabilityLabel}</span>
-              <small>{status.detail}</small>
-            </li>
-          ))}
-        </ul>
+        <ProviderStatusList
+          rows={summary.voiceProviderStatuses.map((status) => ({
+            detail: status.detail,
+            key: status.provider,
+            label: status.providerLabel,
+            status: status.availabilityLabel,
+          }))}
+        />
       </section>
 
       <section className="panel-section">
         <p className="eyebrow">Review export</p>
-        <ul className="provider-status-list">
-          {summary.reviewExportProviderStatuses.map((status) => (
-            <li key={status.provider}>
-              <strong>{status.providerLabel}</strong>
-              <span>{status.availabilityLabel}</span>
-              <small>{status.detail}</small>
-            </li>
-          ))}
-        </ul>
+        <ProviderStatusList
+          rows={summary.reviewExportProviderStatuses.map((status) => ({
+            detail: status.detail,
+            key: status.provider,
+            label: status.providerLabel,
+            status: status.availabilityLabel,
+          }))}
+        />
       </section>
 
       <section className="panel-section">
@@ -615,6 +634,24 @@ function ContractPanel({
         </ul>
       </section>
     </>
+  );
+}
+
+function ProviderStatusList({ rows }: { rows: ProviderStatusRow[] }) {
+  return (
+    <ul className="provider-status-list">
+      {rows.map((row) => (
+        <li key={row.key}>
+          <strong>{row.label}</strong>
+          <span>
+            {row.meta === undefined
+              ? row.status
+              : `${row.meta} - ${row.status}`}
+          </span>
+          <small>{row.detail}</small>
+        </li>
+      ))}
+    </ul>
   );
 }
 

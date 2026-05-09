@@ -691,6 +691,13 @@
             "type": "array",
             "title": "Review Export Provider Statuses"
           },
+          "provider_integration_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderIntegrationStatus"
+            },
+            "type": "array",
+            "title": "Provider Integration Statuses"
+          },
           "reference_zone": {
             "$ref": "#/components/schemas/CriticalZone"
           },
@@ -715,6 +722,7 @@
           "provider_boundaries",
           "voice_provider_statuses",
           "review_export_provider_statuses",
+          "provider_integration_statuses",
           "reference_zone",
           "reference_evidence_frame",
           "reference_observation",
@@ -744,6 +752,51 @@
         ],
         "title": "ProviderBoundary",
         "description": "Backend-only integration boundaries."
+      },
+      "ProviderIntegration": {
+        "type": "string",
+        "enum": [
+          "local_replay",
+          "runpod_yolo",
+          "local_incident_report",
+          "openai_foundry",
+          "local_audio",
+          "mistral",
+          "elevenlabs",
+          "local_clearance",
+          "gemini_robotics_er",
+          "local_review",
+          "encord"
+        ],
+        "title": "ProviderIntegration",
+        "description": "Concrete provider integrations exposed for demo readiness."
+      },
+      "ProviderIntegrationStatus": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ProviderIntegration"
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/ProviderBoundary"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ProviderAvailability"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "boundary",
+          "availability",
+          "detail"
+        ],
+        "title": "ProviderIntegrationStatus",
+        "description": "Readiness status for a concrete provider integration."
       },
       "ReplayFrame": {
         "properties": {

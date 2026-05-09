@@ -118,6 +118,22 @@ class ProviderBoundary(StrEnum):
     REVIEW_EXPORT = "review_export"
 
 
+class ProviderIntegration(StrEnum):
+    """Concrete provider integrations exposed for demo readiness."""
+
+    LOCAL_REPLAY = "local_replay"
+    RUNPOD_YOLO = "runpod_yolo"
+    LOCAL_INCIDENT_REPORT = "local_incident_report"
+    OPENAI_FOUNDRY = "openai_foundry"
+    LOCAL_AUDIO = "local_audio"
+    MISTRAL = "mistral"
+    ELEVENLABS = "elevenlabs"
+    LOCAL_CLEARANCE = "local_clearance"
+    GEMINI_ROBOTICS_ER = "gemini_robotics_er"
+    LOCAL_REVIEW = "local_review"
+    ENCORD = "encord"
+
+
 class ProviderAvailability(StrEnum):
     """Provider availability and configuration state."""
 
@@ -138,6 +154,15 @@ class ReviewExportProviderStatus(ContractModel):
     """Availability status for a review/eval destination."""
 
     provider: ReviewExportProvider
+    availability: ProviderAvailability
+    detail: str
+
+
+class ProviderIntegrationStatus(ContractModel):
+    """Readiness status for a concrete provider integration."""
+
+    provider: ProviderIntegration
+    boundary: ProviderBoundary
     availability: ProviderAvailability
     detail: str
 
@@ -485,6 +510,7 @@ class ProductContract(ContractModel):
     provider_boundaries: list[ProviderBoundary]
     voice_provider_statuses: list[VoiceProviderStatus]
     review_export_provider_statuses: list[ReviewExportProviderStatus]
+    provider_integration_statuses: list[ProviderIntegrationStatus]
     reference_zone: CriticalZone
     reference_evidence_frame: EvidenceFrame
     reference_observation: Observation

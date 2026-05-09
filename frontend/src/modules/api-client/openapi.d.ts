@@ -333,6 +333,8 @@ export interface components {
             voice_provider_statuses: components["schemas"]["VoiceProviderStatus"][];
             /** Review Export Provider Statuses */
             review_export_provider_statuses: components["schemas"]["ReviewExportProviderStatus"][];
+            /** Provider Integration Statuses */
+            provider_integration_statuses: components["schemas"]["ProviderIntegrationStatus"][];
             reference_zone: components["schemas"]["CriticalZone"];
             reference_evidence_frame: components["schemas"]["EvidenceFrame"];
             reference_observation: components["schemas"]["Observation"];
@@ -350,6 +352,23 @@ export interface components {
          * @enum {string}
          */
         ProviderBoundary: "perception" | "incident_reporting" | "voice" | "verification" | "review_export";
+        /**
+         * ProviderIntegration
+         * @description Concrete provider integrations exposed for demo readiness.
+         * @enum {string}
+         */
+        ProviderIntegration: "local_replay" | "runpod_yolo" | "local_incident_report" | "openai_foundry" | "local_audio" | "mistral" | "elevenlabs" | "local_clearance" | "gemini_robotics_er" | "local_review" | "encord";
+        /**
+         * ProviderIntegrationStatus
+         * @description Readiness status for a concrete provider integration.
+         */
+        ProviderIntegrationStatus: {
+            provider: components["schemas"]["ProviderIntegration"];
+            boundary: components["schemas"]["ProviderBoundary"];
+            availability: components["schemas"]["ProviderAvailability"];
+            /** Detail */
+            detail: string;
+        };
         /**
          * ReplayFrame
          * @description Single replay frame paired with its critical-zone observation.

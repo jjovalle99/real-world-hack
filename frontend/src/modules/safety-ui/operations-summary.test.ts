@@ -46,6 +46,42 @@ const contract = {
         "Encord export unavailable: credentials are not configured; local review queue remains available.",
     },
   ],
+  provider_integration_statuses: [
+    {
+      provider: "local_replay",
+      boundary: "perception",
+      availability: "available",
+      detail: "Local replay perception is active for the demo.",
+    },
+    {
+      provider: "runpod_yolo",
+      boundary: "perception",
+      availability: "unconfigured",
+      detail:
+        "RunPod YOLO boundary is scaffolded; endpoint client is not configured, so local replay remains active.",
+    },
+    {
+      provider: "local_incident_report",
+      boundary: "incident_reporting",
+      availability: "available",
+      detail:
+        "Local deterministic incident report is active for opened incidents.",
+    },
+    {
+      provider: "openai_foundry",
+      boundary: "incident_reporting",
+      availability: "unconfigured",
+      detail:
+        "OpenAI/Foundry scaffold is unavailable until credentials are configured.",
+    },
+    {
+      provider: "gemini_robotics_er",
+      boundary: "verification",
+      availability: "unconfigured",
+      detail:
+        "Gemini Robotics-ER scaffold is unavailable until credentials are configured.",
+    },
+  ],
   reference_zone: {
     id: "zone-exit-b3",
     name: "Emergency Exit B-3",
@@ -133,6 +169,47 @@ describe("createContractSummary", () => {
           "Encord export unavailable: credentials are not configured; local review queue remains available.",
         provider: "encord",
         providerLabel: "Encord",
+      },
+    ]);
+    expect(summary.providerIntegrationStatuses).toEqual([
+      {
+        availabilityLabel: "Available",
+        boundaryLabel: "Perception",
+        detail: "Local replay perception is active for the demo.",
+        provider: "local_replay",
+        providerLabel: "Local replay",
+      },
+      {
+        availabilityLabel: "Unconfigured",
+        boundaryLabel: "Perception",
+        detail:
+          "RunPod YOLO boundary is scaffolded; endpoint client is not configured, so local replay remains active.",
+        provider: "runpod_yolo",
+        providerLabel: "RunPod YOLO",
+      },
+      {
+        availabilityLabel: "Available",
+        boundaryLabel: "Incident reporting",
+        detail:
+          "Local deterministic incident report is active for opened incidents.",
+        provider: "local_incident_report",
+        providerLabel: "Local incident report",
+      },
+      {
+        availabilityLabel: "Unconfigured",
+        boundaryLabel: "Incident reporting",
+        detail:
+          "OpenAI/Foundry scaffold is unavailable until credentials are configured.",
+        provider: "openai_foundry",
+        providerLabel: "OpenAI/Foundry",
+      },
+      {
+        availabilityLabel: "Unconfigured",
+        boundaryLabel: "Verification",
+        detail:
+          "Gemini Robotics-ER scaffold is unavailable until credentials are configured.",
+        provider: "gemini_robotics_er",
+        providerLabel: "Gemini Robotics-ER",
       },
     ]);
   });

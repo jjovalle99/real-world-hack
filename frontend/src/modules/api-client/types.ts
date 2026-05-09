@@ -9,6 +9,9 @@ export type ProductContract = components["schemas"]["ProductContract"];
 /** Voice output provider token from backend contracts. */
 export type AlertProvider = components["schemas"]["AlertProvider"];
 
+/** Concrete provider integration token from backend contracts. */
+export type ProviderIntegration = components["schemas"]["ProviderIntegration"];
+
 /** Controlled backend replay source for the operations view. */
 export type DemoReplay = components["schemas"]["DemoReplay"];
 
