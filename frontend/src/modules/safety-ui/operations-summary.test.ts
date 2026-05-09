@@ -33,6 +33,19 @@ const contract = {
       detail: "ElevenLabs credentials are not configured.",
     },
   ],
+  review_export_provider_statuses: [
+    {
+      provider: "local_review",
+      availability: "available",
+      detail: "Local review queue is available.",
+    },
+    {
+      provider: "encord",
+      availability: "unconfigured",
+      detail:
+        "Encord export unavailable: credentials are not configured; local review queue remains available.",
+    },
+  ],
   reference_zone: {
     id: "zone-exit-b3",
     name: "Emergency Exit B-3",
@@ -105,6 +118,21 @@ describe("createContractSummary", () => {
         detail: "ElevenLabs credentials are not configured.",
         provider: "elevenlabs",
         providerLabel: "ElevenLabs",
+      },
+    ]);
+    expect(summary.reviewExportProviderStatuses).toEqual([
+      {
+        availabilityLabel: "Available",
+        detail: "Local review queue is available.",
+        provider: "local_review",
+        providerLabel: "Local review",
+      },
+      {
+        availabilityLabel: "Unconfigured",
+        detail:
+          "Encord export unavailable: credentials are not configured; local review queue remains available.",
+        provider: "encord",
+        providerLabel: "Encord",
       },
     ]);
   });

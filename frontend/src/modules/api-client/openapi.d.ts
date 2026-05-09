@@ -331,6 +331,8 @@ export interface components {
             provider_boundaries: components["schemas"]["ProviderBoundary"][];
             /** Voice Provider Statuses */
             voice_provider_statuses: components["schemas"]["VoiceProviderStatus"][];
+            /** Review Export Provider Statuses */
+            review_export_provider_statuses: components["schemas"]["ReviewExportProviderStatus"][];
             reference_zone: components["schemas"]["CriticalZone"];
             reference_evidence_frame: components["schemas"]["EvidenceFrame"];
             reference_observation: components["schemas"]["Observation"];
@@ -367,6 +369,22 @@ export interface components {
          * @enum {string}
          */
         ReviewDecision: "accepted" | "corrected" | "rejected" | "pending";
+        /**
+         * ReviewExportProvider
+         * @description Review export destinations exposed to product code.
+         * @enum {string}
+         */
+        ReviewExportProvider: "local_review" | "encord";
+        /**
+         * ReviewExportProviderStatus
+         * @description Availability status for a review/eval destination.
+         */
+        ReviewExportProviderStatus: {
+            provider: components["schemas"]["ReviewExportProvider"];
+            availability: components["schemas"]["ProviderAvailability"];
+            /** Detail */
+            detail: string;
+        };
         /**
          * ReviewSample
          * @description Review/eval sample produced from a closed incident.

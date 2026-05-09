@@ -4,12 +4,22 @@ import { formatAlertProvider } from "./provider-labels";
 
 type VoiceProviderToken =
   ProductContract["voice_provider_statuses"][number]["provider"];
+type ReviewExportProviderToken =
+  ProductContract["review_export_provider_statuses"][number]["provider"];
 
 /** UI-ready status for a voice output provider. */
 export type VoiceProviderStatusSummary = {
   availabilityLabel: string;
   detail: string;
   provider: VoiceProviderToken;
+  providerLabel: string;
+};
+
+/** UI-ready status for a review export provider. */
+export type ReviewExportProviderStatusSummary = {
+  availabilityLabel: string;
+  detail: string;
+  provider: ReviewExportProviderToken;
   providerLabel: string;
 };
 
@@ -23,6 +33,7 @@ export type ContractSummary = {
   referenceIncidentState: string;
   referenceObservationState: string;
   referenceZoneName: string;
+  reviewExportProviderStatuses: ReviewExportProviderStatusSummary[];
   voiceProviderStatuses: VoiceProviderStatusSummary[];
 };
 
@@ -41,6 +52,14 @@ export function createContractSummary(
       contract.reference_observation.observed_state,
     ),
     referenceZoneName: contract.reference_zone.name,
+    reviewExportProviderStatuses: contract.review_export_provider_statuses.map(
+      (status) => ({
+        availabilityLabel: formatToken(status.availability),
+        detail: status.detail,
+        provider: status.provider,
+        providerLabel: formatToken(status.provider),
+      }),
+    ),
     voiceProviderStatuses: contract.voice_provider_statuses.map((status) => ({
       availabilityLabel: formatToken(status.availability),
       detail: status.detail,

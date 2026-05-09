@@ -31,6 +31,7 @@ from sitewalk.contracts import (
     ReplayFrame,
     ReviewSample,
     ReviewDecision,
+    ReviewExportProvider,
     SafetyIncident,
     Severity,
     VerificationVerdict,
@@ -103,6 +104,15 @@ async def test_product_contract_exposes_incident_and_observation_concepts() -> N
         ProviderAvailability.AVAILABLE
     )
     assert set(statuses_by_provider) == set(AlertProvider)
+    export_statuses_by_provider = {
+        status.provider: status for status in contract.review_export_provider_statuses
+    }
+    assert export_statuses_by_provider[
+        ReviewExportProvider.LOCAL_REVIEW
+    ].availability == (ProviderAvailability.AVAILABLE)
+    assert export_statuses_by_provider[ReviewExportProvider.ENCORD].availability == (
+        ProviderAvailability.UNCONFIGURED
+    )
 
 
 async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
@@ -193,7 +203,7 @@ async def test_demo_replay_exposes_clear_and_blocked_frames() -> None:
         == ReviewDecision.PENDING
     )
     assert replay.frames[5].assessment.incident.review_sample.export_status == (
-        "local_only"
+        ExportStatus.LOCAL_ONLY
     )
 
 

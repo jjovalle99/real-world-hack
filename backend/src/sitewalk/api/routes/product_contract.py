@@ -17,6 +17,7 @@ from sitewalk.contracts import (
     ZoneType,
 )
 from sitewalk.demo_data import PRIMARY_DEMO_ZONE
+from sitewalk.review_export.provider_status import build_review_export_provider_statuses
 from sitewalk.voice.provider_status import build_voice_provider_statuses
 
 router = APIRouter(prefix="/api", tags=["contracts"])
@@ -55,6 +56,7 @@ REFERENCE_PRODUCT_CONTRACT = ProductContract(
     zone_types=list(ZoneType),
     provider_boundaries=list(ProviderBoundary),
     voice_provider_statuses=build_voice_provider_statuses(env=environ),
+    review_export_provider_statuses=build_review_export_provider_statuses(env=environ),
     reference_zone=PRIMARY_DEMO_ZONE,
     reference_evidence_frame=REFERENCE_EVIDENCE_FRAME,
     reference_observation=REFERENCE_OBSERVATION,

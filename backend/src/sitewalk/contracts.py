@@ -101,6 +101,13 @@ class ReviewDecision(StrEnum):
     PENDING = "pending"
 
 
+class ReviewExportProvider(StrEnum):
+    """Review export destinations exposed to product code."""
+
+    LOCAL_REVIEW = "local_review"
+    ENCORD = "encord"
+
+
 class ProviderBoundary(StrEnum):
     """Backend-only integration boundaries."""
 
@@ -123,6 +130,14 @@ class VoiceProviderStatus(ContractModel):
     """Availability status for a voice output provider."""
 
     provider: AlertProvider
+    availability: ProviderAvailability
+    detail: str
+
+
+class ReviewExportProviderStatus(ContractModel):
+    """Availability status for a review/eval destination."""
+
+    provider: ReviewExportProvider
     availability: ProviderAvailability
     detail: str
 
@@ -469,6 +484,7 @@ class ProductContract(ContractModel):
     zone_types: list[ZoneType]
     provider_boundaries: list[ProviderBoundary]
     voice_provider_statuses: list[VoiceProviderStatus]
+    review_export_provider_statuses: list[ReviewExportProviderStatus]
     reference_zone: CriticalZone
     reference_evidence_frame: EvidenceFrame
     reference_observation: Observation

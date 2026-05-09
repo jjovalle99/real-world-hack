@@ -684,6 +684,13 @@
             "type": "array",
             "title": "Voice Provider Statuses"
           },
+          "review_export_provider_statuses": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewExportProviderStatus"
+            },
+            "type": "array",
+            "title": "Review Export Provider Statuses"
+          },
           "reference_zone": {
             "$ref": "#/components/schemas/CriticalZone"
           },
@@ -707,6 +714,7 @@
           "zone_types",
           "provider_boundaries",
           "voice_provider_statuses",
+          "review_export_provider_statuses",
           "reference_zone",
           "reference_evidence_frame",
           "reference_observation",
@@ -779,6 +787,38 @@
         ],
         "title": "ReviewDecision",
         "description": "Human review decisions for evidence samples."
+      },
+      "ReviewExportProvider": {
+        "type": "string",
+        "enum": [
+          "local_review",
+          "encord"
+        ],
+        "title": "ReviewExportProvider",
+        "description": "Review export destinations exposed to product code."
+      },
+      "ReviewExportProviderStatus": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/ReviewExportProvider"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ProviderAvailability"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "availability",
+          "detail"
+        ],
+        "title": "ReviewExportProviderStatus",
+        "description": "Availability status for a review/eval destination."
       },
       "ReviewSample": {
         "properties": {

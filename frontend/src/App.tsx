@@ -582,8 +582,21 @@ function ContractPanel({
 
       <section className="panel-section">
         <p className="eyebrow">Voice providers</p>
-        <ul className="voice-provider-list">
+        <ul className="provider-status-list">
           {summary.voiceProviderStatuses.map((status) => (
+            <li key={status.provider}>
+              <strong>{status.providerLabel}</strong>
+              <span>{status.availabilityLabel}</span>
+              <small>{status.detail}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel-section">
+        <p className="eyebrow">Review export</p>
+        <ul className="provider-status-list">
+          {summary.reviewExportProviderStatuses.map((status) => (
             <li key={status.provider}>
               <strong>{status.providerLabel}</strong>
               <span>{status.availabilityLabel}</span>

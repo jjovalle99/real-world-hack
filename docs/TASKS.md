@@ -4,7 +4,7 @@
 
 ## Active
 
-- [ ] **F-12** Encord export scaffold and local fallback status — *gate:* Missing Encord credentials leave the local review queue intact and visibly mark export unavailable; real credentials can be added behind the same port
+- [ ] **F-14** Cross-provider integration selection — *gate:* Demo can state which providers are active and which are scaffolded/unavailable without fake sponsor claims
 
 ## In Progress
 
@@ -12,7 +12,6 @@ _None_
 
 ## Blocked
 
-- [ ] **F-14** Cross-provider integration selection — *blocked by:* F-12
 - [ ] **F-15** Full closed-loop demo rehearsal package — *blocked by:* F-14
 
 ## Done
@@ -28,6 +27,7 @@ _None_
 - [x] **F-09** OpenAI/Foundry structured incident-report adapter — *gate:* OpenAI/Foundry adapter can enrich an opened incident with structured hazard, severity, evidence, and recommended action fields
 - [x] **F-10** Mistral Voxtral voice adapter — *gate:* Mistral adapter conforms to the same voice output contract as the local/prebuilt audio provider
 - [x] **F-11** RunPod YOLO perception adapter boundary — *gate:* YOLO-style detections can enter through the perception port without changing safety policy, API orchestration, or UI components
+- [x] **F-12** Encord export scaffold and local fallback status — *gate:* Missing Encord credentials leave the local review queue intact and visibly mark export unavailable; real credentials can be added behind the same port
 - [x] **F-13** ElevenLabs voice scaffold and provider status — *gate:* Missing ElevenLabs credentials do not break alerting; provider status truthfully shows local/Mistral/ElevenLabs availability
 
 ## Conventions
