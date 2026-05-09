@@ -2,12 +2,14 @@
 
 Vite React TypeScript shell for the safety operations view.
 
+The stage demo runbook lives in `../docs/DEMO_REHEARSAL.md`.
+
 ## Commands
 
 ```bash
 bun install
 bun run dev
-bun run test
+bun test
 bun run lint
 bun run build
 ```

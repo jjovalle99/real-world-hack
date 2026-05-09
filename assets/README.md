@@ -1,4 +1,10 @@
 # Demo Assets
 
-F-01 creates the asset boundary only. Replay frames and audio files are added by
-later vertical slices.
+The primary rehearsal path uses:
+
+- `demo/exit-clear.svg`
+- `demo/exit-blocked.svg`
+- `audio/local-alert.wav`
+
+These assets support the fallback-safe demo documented in
+`../docs/DEMO_REHEARSAL.md`.

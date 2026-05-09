@@ -53,7 +53,7 @@
 
 ## Open Questions
 
-- [ ] Which primary demo asset should be created first: staged in-room clip, controlled generated frames, or warehouse replay clip?
+- [x] Which primary demo asset should be created first? F-15 uses controlled generated frames for the reliable primary path.
 - [x] What exact demo-mode dwell and clearance durations should be configured initially? Stage mode uses 3s playback dwell, 2s playback clearance, and 900ms frame pacing; real-time mode uses 30s/15s playback pacing while the safety policy remains unchanged.
 - [ ] What RunPod YOLO deployment contract will be used once the GPU endpoint is ready?
 - [ ] At the event, does Encord provide project/API access or only product credits/manual UI access?
